@@ -21,3 +21,13 @@ node scripts/check-relays.mjs [tタグ]   # 各リレーに保存されている
 `src/config/<年>.ts` に、期間・タグ・ガチャの文字列・オーナメント一覧・成長演出をまとめている。
 来年は設定ファイルと `<年>/index.html`、`src/years/<年>.ts` を足し、`vite.config.ts` の input に追加する。
 **公開済みの年の設定（特にオーナメントの並び順とガチャの文字列）は変えない。**
+
+## 毎日のお知らせ（自動投稿）
+
+`.github/workflows/daily-post.yml` が日本時間の 7:50 / 11:50 / 20:50 に動き、12/1〜12/25 だけ企画用アカウントから投稿する。
+
+- 秘密鍵はリポジトリの Secrets に `NOSTR_NSEC` として登録する（コードには書かない）
+- 手動で動かす：GitHub の Actions → Daily post → Run workflow。最初は「投稿せずに文面だけ確かめる」がON
+- 手元で文面を見る：`npm run post -- --dry-run --date=2026-12-10 --slot=noon`
+- 同じ日・同じ時間帯の投稿がもうあれば、何もしない
+- 失敗すると GitHub からメールが届くので、そのときは手動で投稿する

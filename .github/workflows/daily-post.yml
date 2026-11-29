@@ -1,0 +1,56 @@
+name: Daily post (企画用アカウントのお知らせ)
+
+# 日本時間の 7:50 / 11:50 / 20:50（UTC 22:50 / 2:50 / 11:50）
+# 定期実行は数分〜数十分遅れることがあるので、正時より前にしてある。
+# 12/1〜12/25（日本時間）以外は、スクリプトが何もせずに終わる。
+on:
+  schedule:
+    - cron: '50 22 * * *'
+    - cron: '50 2 * * *'
+    - cron: '50 11 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: '時間帯（auto は今の時刻から決める）'
+        type: choice
+        options: [auto, morning, noon, evening]
+        default: auto
+      dry_run:
+        description: '投稿せずに文面だけ確かめる'
+        type: boolean
+        default: true
+      date:
+        description: '「今日」の日付 YYYY-MM-DD（文面の確認のときだけ。空なら今日）'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Post
+        env:
+          NOSTR_NSEC: ${{ secrets.NOSTR_NSEC }}
+          SLOT: ${{ inputs.slot }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          DATE: ${{ inputs.date }}
+        run: |
+          args=()
+          if [ -n "$SLOT" ] && [ "$SLOT" != "auto" ]; then args+=("--slot=$SLOT"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
+          if [ -n "$DATE" ]; then args+=("--date=$DATE"); fi
+          npx tsx scripts/daily-post.ts "${args[@]}"

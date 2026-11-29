@@ -1,0 +1,77 @@
+import type { GrowthStage, YearConfig } from '../config/types';
+import { daysBetween } from '../core/date';
+import { growthState, isAchieved } from '../core/growth';
+
+/**
+ * 企画用アカウントの毎日のお知らせ（朝・昼・晩）の文面。
+ * サイトと同じ設定ファイル・同じ判定コードから数字を入れる。
+ */
+export type Slot = 'morning' | 'noon' | 'evening';
+
+export interface PostInput {
+  config: YearConfig;
+  date: string; // 日本時間の今日
+  slot: Slot;
+  /** いまの有効な飾りの数 */
+  total: number;
+  /** 24時間前の有効な飾りの数（その間に出た演出を見つけるため） */
+  totalDayAgo: number;
+}
+
+/** 日本時間の時刻から、どの時間帯の投稿かを決める（Actions の遅れを見込んで幅をとる） */
+export function slotForHour(jstHour: number): Slot {
+  if (jstHour < 10) return 'morning';
+  if (jstHour < 16) return 'noon';
+  return 'evening';
+}
+
+/** この24時間で新しく出た演出（頂上の星は朝・晩の特別な文面で扱うので除く） */
+export function newStages(config: YearConfig, date: string, total: number, totalDayAgo: number, yesterday: string): GrowthStage[] {
+  return config.growth.filter(
+    (s) => s.id !== 'star' && isAchieved(s, total, date) && !isAchieved(s, totalDayAgo, yesterday),
+  );
+}
+
+export function buildPost(input: PostInput, yesterday: string): string {
+  const { config, date, slot, total } = input;
+  const day = daysBetween(config.startDate, date) + 1;
+  const last = date === config.endDate;
+  const tail = `${config.siteUrl} #${config.tTag}`;
+  const limited = config.limiteds.find((o) => o.date === date);
+
+  if (slot === 'morning') {
+    if (last)
+      return [
+        `ついに最終日！${config.title}は${day}日目。`,
+        `今日の限定オーナメントは「${limited?.name}」です。`,
+        'ツリーのてっぺんの星も光りました。最後の飾りを待っています！',
+        tail,
+      ].join('\n');
+    return [`おはようございます！${config.title}は${day}日目。`, `今日の限定オーナメントは「${limited?.name}」です。`, tail].join('\n');
+  }
+
+  if (slot === 'noon') {
+    const fresh = newStages(config, date, total, input.totalDayAgo, yesterday);
+    if (fresh.length > 0) {
+      return [fresh.map((s) => s.announce).join('\n'), `いまツリーには${total}個の飾り！`, tail].join('\n');
+    }
+    const g = growthState(config, total, date);
+    const lines = [`いまツリーには${total}個の飾り！`];
+    if (g.next) lines.push(`あと${g.next.remaining}個で「${g.next.stage.name}」が出現します。`);
+    lines.push(tail);
+    return lines.join('\n');
+  }
+
+  // evening
+  if (last)
+    return [
+      '星が灯りました。ご参加ありがとう！',
+      `ツリーには${total}個の飾りが集まりました（今日の23:59まで、まだ飾れます）。`,
+      tail,
+    ].join('\n');
+  return ['今日のガチャは23:59まで。まだの人は忘れずに！', tail].join('\n');
+}
+
+/** 同じ時間帯に2回投稿しないための印（kind 1 のタグ） */
+export const POST_TAG = 'advent-tree-post';
+export const postKey = (date: string, slot: Slot) => `${date}:${slot}`;
