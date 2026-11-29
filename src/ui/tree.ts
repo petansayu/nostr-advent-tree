@@ -41,6 +41,9 @@ interface Silhouette {
   right: number[];
   /** 幹のあたり（まんなか16ドット）が葉でほぼ埋まっている一番下の行 */
   solidBottom: number;
+  /** 画像の各ドットが葉かどうか（1 = 葉） */
+  mask: Uint8Array;
+  width: number;
 }
 
 const silCache = new Map<number, Silhouette>();
@@ -82,7 +85,9 @@ function silhouette(day: number): Silhouette | null {
     for (let x = mid - 8; x < mid + 8; x++) if (data[(y * c.width + x) * 4 + 3] > 128) n++;
     if (n >= 12) solidBottom = y;
   }
-  const s = { top, bottom, left, right, solidBottom };
+  const mask = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < mask.length; i++) mask[i] = data[i * 4 + 3] > 128 ? 1 : 0;
+  const s = { top, bottom, left, right, solidBottom, mask, width: c.width };
   silCache.set(day, s);
   return s;
 }
@@ -116,6 +121,64 @@ export interface Geometry {
   /** 木の後ろに伸ばす幹の上端の y */
   barkTop: number;
   bands: Band[];
+  /** イルミネーション：電球の位置と色（0=赤 1=黄 2=青 3=緑） */
+  bulbs: Bulb[];
+  /** 電球をつなぐ電線（ゆるく垂れた線の点の並び） */
+  wires: SlotPos[][];
+}
+
+export interface Bulb {
+  x: number;
+  y: number;
+  color: number;
+}
+
+/**
+ * イルミネーションの電球を並べる。木を斜めに横切る電線を何本か張り、
+ * 電線にそって約15ドットおきに電球を付ける。木の外にはみ出す電球は付けない。
+ */
+/** キャンバスの (x, y) のまわり（3×3ドット）が、すべて木の葉の上か */
+function onFoliage(sil: Silhouette, imgY: number, x: number, y: number): boolean {
+  for (const [dx, dy] of [[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]]) {
+    const ix = Math.floor((x + dx - IMG_DX) / SCALE),
+      iy = Math.floor((y + dy - imgY) / SCALE);
+    if (ix < 0 || iy < 0 || ix >= sil.width || !sil.mask[iy * sil.width + ix]) return false;
+  }
+  return true;
+}
+
+function lightString(sil: Silhouette, imgY: number, tipY: number, treeBottom: number): { bulbs: Bulb[]; wires: SlotPos[][] } {
+  const bulbs: Bulb[] = [];
+  const wires: SlotPos[][] = [];
+  const treeH = treeBottom - tipY;
+  const lines = Math.max(2, Math.round(treeH / 40));
+  for (let i = 0; i < lines; i++) {
+    const yBase = tipY + (treeH * (i + 0.75)) / (lines + 0.25);
+    const [l, r] = extentAt(sil, imgY, yBase);
+    const x0 = l + 8,
+      x1 = r - 8;
+    if (x1 - x0 < 24) continue;
+    const sag = Math.min(12, (x1 - x0) * 0.08); // まんなかが垂れる
+    const tilt = (i % 2 ? 1 : -1) * Math.min(14, (x1 - x0) * 0.07); // 交互に斜めに
+    const at = (t: number) => ({ x: x0 + (x1 - x0) * t, y: yBase + sag * 4 * t * (1 - t) + tilt * (t - 0.5) });
+    const wire: SlotPos[] = [];
+    for (let x = 0; x <= x1 - x0; x++) {
+      const p = at(x / (x1 - x0));
+      const wx = Math.round(p.x),
+        wy = Math.round(p.y);
+      const ix = Math.floor((wx - IMG_DX) / SCALE),
+        iy = Math.floor((wy - imgY) / SCALE);
+      if (ix >= 0 && iy >= 0 && ix < sil.width && sil.mask[iy * sil.width + ix]) wire.push({ x: wx, y: wy });
+    }
+    wires.push(wire);
+    const n = Math.max(2, Math.round((x1 - x0) / 15));
+    for (let k = 0; k <= n; k++) {
+      const p = at(k / n);
+      if (!onFoliage(sil, imgY, Math.round(p.x), Math.round(p.y) + 3)) continue;
+      bulbs.push({ x: Math.round(p.x), y: Math.round(p.y) + 3, color: (k + i) % 4 });
+    }
+  }
+  return { bulbs, wires };
 }
 
 /** 画像の行 → キャンバスの y */
@@ -200,7 +263,8 @@ export function geometry(day: number, visible: number): Geometry | null {
       bands.push({ index: k, top, bottom, left: l, right: rr, slots });
     }
   }
-  return { day, visible, height, imgY, tipX, tipY, treeBottom, trunkTop, barkTop, bands };
+  const { bulbs, wires } = lightString(sil, imgY, tipY, treeBottom);
+  return { day, visible, height, imgY, tipX, tipY, treeBottom, trunkTop, barkTop, bands, bulbs, wires };
 }
 
 // ---------------------------------------------------------------- 描画
@@ -306,6 +370,8 @@ export interface TreeState {
   geo: Geometry;
   tiers: TierDraw[]; // index 0 = 一番下
   starLit: boolean;
+  /** イルミネーションが点いているか */
+  lights: boolean;
 }
 
 /** 木・札・幹など、動かない部分 */
@@ -338,6 +404,8 @@ export function drawDynamic(g: CanvasRenderingContext2D, s: TreeState, t: number
       if (o) drawOrnament(g, o, pos[k].x, pos[k].y, t);
     });
   }
+  // イルミネーションは飾りの手前に（飾りが多くても見えるように）
+  if (s.lights) drawLights(g, geo, t);
 }
 
 /** y 座標（ツリーのキャンバス上）がどの帯か */
@@ -407,4 +475,36 @@ export function findOrnamentPos(s: TreeState, seed: string): SlotPos | null {
     if (k >= 0) return s.geo.bands[tier.index].slots[k];
   }
   return null;
+}
+
+const BULB_NAMES = ['bulb-red.png', 'bulb-yellow.png', 'bulb-blue.png', 'bulb-green.png'];
+const BULB_GLOW = ['255, 90, 90', '255, 220, 90', '120, 180, 255', '110, 230, 120'];
+
+/**
+ * イルミネーション。電線を細く描き、電球を順番に点滅させる（3つに1つずつ消えて流れて見える）。
+ * 点いている電球のまわりには、その色の光をうっすら。
+ */
+export function drawLights(g: CanvasRenderingContext2D, geo: Geometry, t: number) {
+  g.fillStyle = 'rgba(40, 28, 20, 0.55)';
+  for (const wire of geo.wires) for (const p of wire) g.fillRect(p.x, p.y, 1, 1);
+  const step = Math.floor(t / 650);
+  geo.bulbs.forEach((b, j) => {
+    const on = (j + step) % 3 !== 0;
+    const img = asset(BULB_NAMES[b.color]);
+    if (on) {
+      g.fillStyle = 'rgba(' + BULB_GLOW[b.color] + ', 0.28)';
+      for (let yy = -7; yy <= 7; yy++)
+        for (let xx = -7; xx <= 7; xx++) {
+          const d = xx * xx + yy * yy;
+          if (d <= 49 && d > 16 && (xx + yy) % 2 === 0) g.fillRect(b.x + xx, b.y + yy, 1, 1);
+        }
+    }
+    g.globalAlpha = on ? 1 : 0.4;
+    if (img) g.drawImage(img, b.x - 5, b.y - 5, 10, 10);
+    else {
+      g.fillStyle = 'rgb(' + BULB_GLOW[b.color] + ')';
+      g.fillRect(b.x - 2, b.y - 2, 4, 4);
+    }
+    g.globalAlpha = 1;
+  });
 }

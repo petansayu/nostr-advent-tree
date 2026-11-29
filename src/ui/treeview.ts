@@ -1,4 +1,5 @@
 import { phaseOf } from '../core/context';
+import { growthState } from '../core/growth';
 import { addDays, daysBetween, formatSlash } from '../core/date';
 import { layoutTier, TIER_COUNT, type TierLayout } from '../core/slots';
 import type { Store } from '../store';
@@ -78,7 +79,8 @@ export class TreeView {
     const tiers: TierDraw[] = [];
     for (let i = 0; i < geo.visible; i++) tiers.push(toTierDraw(this.store, tierInfo(this.store, geo, i)));
     const t = this.store.today();
-    this.state = { geo, tiers, starLit: t >= this.store.ctx.config.endDate };
+    const lights = growthState(this.store.ctx.config, this.store.total, t).achieved.some((s) => s.id === 'lights');
+    this.state = { geo, tiers, starLit: t >= this.store.ctx.config.endDate, lights };
     for (const c of [this.canvas, this.staticLayer]) {
       c.width = W;
       c.height = geo.height;

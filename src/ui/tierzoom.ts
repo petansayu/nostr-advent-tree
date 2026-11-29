@@ -1,5 +1,6 @@
 import { npubEncode } from 'nostr-tools/nip19';
 import { formatJa } from '../core/date';
+import { growthState } from '../core/growth';
 import { rarityLabel } from '../core/gacha';
 import type { Decoration } from '../core/validate';
 import { cachedProfile, fetchProfiles } from '../nostr/profiles';
@@ -34,7 +35,8 @@ export function openTierZoom(store: Store, index: number, focusPubkey?: string) 
   if (!geo || !geo.bands[index]) return;
   const band = geo.bands[index];
   const info = tierInfo(store, geo, index);
-  const state = { geo, tiers: [toTierDraw(store, info)], starLit: false };
+  const lights = growthState(store.ctx.config, store.total, store.today()).achieved.some((s) => s.id === 'lights');
+  const state = { geo, tiers: [toTierDraw(store, info)], starLit: false, lights };
   const xs = band.slots.map((p) => p.x);
   const cropX = Math.max(0, Math.floor(Math.min(band.left, ...xs) - PAD));
   const CW = Math.min(W - cropX, Math.ceil(Math.max(band.right, ...xs) + PAD) - cropX);
