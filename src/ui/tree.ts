@@ -14,8 +14,8 @@ const SCALE = 2;
 const IMG_W = 200;
 const IMG_DX = CX - (IMG_W * SCALE) / 2; // 画像の左端（-8）
 const TOP_PAD = 36; // 星の分
-const ROW_GAP = 18; // 飾りの列の間隔（縦）
-const SLOT_GAP = 22; // 飾りの間隔（横）
+const ROW_GAP = 15; // 飾りの列の間隔（縦）
+const SLOT_GAP = 18; // 飾りの間隔（横）
 const ORN = 24;
 // 幹と植木鉢（trunk-pot.png は 72×72。上の数ドットは木の下に隠れる）
 const TRUNK_POT_H = 72;
