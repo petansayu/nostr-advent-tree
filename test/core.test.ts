@@ -1,0 +1,172 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
+import { describe, expect, it } from 'vitest';
+import config from '../src/config/2026';
+import { makeCtx } from '../src/core/context';
+import { addDays, jstDateOf, jstMidnight } from '../src/core/date';
+import { drawOrnament } from '../src/core/gacha';
+import { growthState } from '../src/core/growth';
+import { layoutTier, slotCount } from '../src/core/slots';
+import { countChars, truncateChars } from '../src/core/text';
+import { checkEvent, collectDecorations, optsFor } from '../src/core/validate';
+
+/** 仕様書の式を node:crypto でそのまま書いた、別実装 */
+function referenceDraw(pubkey: string, date: string): string {
+  const h = createHash('sha256').update(`${pubkey}:${date}:nostr-advent-tree-2026`).digest();
+  const r = h.readUInt32BE(0) / 2 ** 32;
+  const n = h.readUInt32BE(4);
+  if (r < 0.7) return config.normals[n % 8].id;
+  if (r < 0.95) return config.rares[n % 4].id;
+  return config.limiteds.find((o) => o.date === date)!.id;
+}
+
+describe('date', () => {
+  it('日本時間で日付を切る', () => {
+    // 2026-11-30T15:00:00Z = 2026-12-01 00:00 JST
+    const t = Date.UTC(2026, 10, 30, 15, 0, 0) / 1000;
+    expect(jstDateOf(t)).toBe('2026-12-01');
+    expect(jstDateOf(t - 1)).toBe('2026-11-30');
+    expect(jstMidnight('2026-12-01')).toBe(t);
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+});
+
+describe('gacha', () => {
+  it('別実装と一致する', () => {
+    for (let i = 0; i < 2000; i++) {
+      const pk = randomBytes(32).toString('hex');
+      const date = addDays('2026-12-01', i % 25);
+      expect(drawOrnament(config, pk, date).id).toBe(referenceDraw(pk, date));
+    }
+  });
+
+  it('固定の入力で固定の結果（公開後に計算が変わっていないかの見張り）', () => {
+    const pk = '0'.repeat(64);
+    const results = ['2026-12-01', '2026-12-10', '2026-12-25'].map((d) => drawOrnament(config, pk, d).id);
+    expect(results).toEqual(['2026-12-01', '2026-12-10', '2026-12-25'].map((d) => referenceDraw(pk, d)));
+    expect(results).toMatchSnapshot();
+  });
+
+  it('確率がだいたい 70 / 25 / 5', () => {
+    const N = 40000;
+    const c = { normal: 0, rare: 0, limited: 0 };
+    for (let i = 0; i < N; i++) c[drawOrnament(config, randomBytes(32).toString('hex'), '2026-12-10').rarity]++;
+    expect(c.normal / N).toBeCloseTo(0.7, 1);
+    expect(c.rare / N).toBeCloseTo(0.25, 1);
+    expect(c.limited / N).toBeCloseTo(0.05, 1);
+  });
+
+  it('25日すべてに限定がある', () => {
+    for (let i = 0; i < 25; i++) expect(config.limiteds.some((o) => o.date === addDays('2026-12-01', i))).toBe(true);
+  });
+});
+
+describe('slots', () => {
+  it('スロット数は下20〜上4', () => {
+    expect(slotCount(0)).toBe(20);
+    expect(slotCount(24)).toBe(4);
+  });
+});
+
+describe('text', () => {
+  it('絵文字も1文字', () => {
+    expect(countChars('あ👨‍👩‍👧🎄')).toBe(3);
+    expect(truncateChars('🎄'.repeat(105), 100)).toBe('🎄'.repeat(100));
+  });
+});
+
+describe('validate', () => {
+  const ctx = makeCtx(config, '');
+  const sk = generateSecretKey();
+  const pk = getPublicKey(sk);
+  const make = (date: string, createdAt: number, ornament?: string, content = 'hi', dPrefix = 'advent-tree-2026') =>
+    finalizeEvent(
+      {
+        kind: 31225,
+        created_at: createdAt,
+        content,
+        tags: [
+          ['d', `${dPrefix}:${date}`],
+          ['ornament', ornament ?? drawOrnament(config, pk, date).id],
+          ['t', 'adventtree2026'],
+        ],
+      },
+      sk,
+    );
+  const noon = (date: string) => jstMidnight(date) + 12 * 3600;
+  const opts = optsFor(ctx, noon('2026-12-26'), new Set());
+
+  it('正しいイベントは有効', () => {
+    const r = checkEvent(ctx, make('2026-12-10', noon('2026-12-10')), opts);
+    expect(typeof r).toBe('object');
+  });
+  it('署名が違う', () => {
+    const e = make('2026-12-10', noon('2026-12-10'));
+    // リレーからは素のJSONで届くので、検証済みの印を落として確かめる
+    const tampered = JSON.parse(JSON.stringify({ ...e, content: 'x' }));
+    expect(checkEvent(ctx, tampered, opts)).toBe('signature');
+  });
+  it('dタグの頭と日付の範囲', () => {
+    expect(checkEvent(ctx, make('2026-12-10', noon('2026-12-10'), undefined, '', 'other'), opts)).toBe('dtag');
+    expect(checkEvent(ctx, make('2026-11-30', noon('2026-11-30'), 'candle'), opts)).toBe('date-range');
+  });
+  it('あとから過去の日に飾れない', () => {
+    expect(checkEvent(ctx, make('2026-12-10', noon('2026-12-11')), opts)).toBe('created-day');
+  });
+  it('未来すぎる', () => {
+    const now = noon('2026-12-10');
+    expect(checkEvent(ctx, make('2026-12-10', now + 601), optsFor(ctx, now, new Set()))).toBe('future');
+    expect(typeof checkEvent(ctx, make('2026-12-10', now + 599), optsFor(ctx, now, new Set()))).toBe('object');
+  });
+  it('ガチャ結果と違う', () => {
+    const right = drawOrnament(config, pk, '2026-12-10').id;
+    const wrong = right === 'red-ball' ? 'blue-ball' : 'red-ball';
+    expect(checkEvent(ctx, make('2026-12-10', noon('2026-12-10'), wrong), opts)).toBe('ornament');
+  });
+  it('ミュート', () => {
+    expect(checkEvent(ctx, make('2026-12-10', noon('2026-12-10')), optsFor(ctx, opts.now, new Set([pk])))).toBe('muted');
+  });
+  it('テスト用の設定では条件3を外し、テスト用のdタグだけ通す', () => {
+    const tctx = makeCtx(config, '?test=1&date=2026-12-10');
+    const topts = optsFor(tctx, opts.now, new Set());
+    expect(typeof checkEvent(tctx, make('2026-12-10', noon('2026-11-30'), undefined, '', 'advent-tree-2026-test'), topts)).toBe('object');
+    expect(checkEvent(tctx, make('2026-12-10', noon('2026-12-10')), topts)).toBe('dtag');
+  });
+  it('同じ人・同じ日は新しいほう、並びは公開鍵の順', () => {
+    const a = make('2026-12-10', noon('2026-12-10'), undefined, 'old');
+    const b = make('2026-12-10', noon('2026-12-10') + 60, undefined, 'new');
+    const map = collectDecorations(ctx, [b, a], opts);
+    expect(map.get('2026-12-10')!.map((d) => d.message)).toEqual(['new']);
+  });
+});
+
+describe('layout', () => {
+  it('届いた順に関係なく同じ並び、あふれたら overflow', () => {
+    const ctx = makeCtx(config, '');
+    const evs = Array.from({ length: 25 }, () => {
+      const sk = generateSecretKey();
+      const pk = getPublicKey(sk);
+      const date = '2026-12-10';
+      return finalizeEvent(
+        { kind: 31225, created_at: jstMidnight(date) + 100, content: '', tags: [['d', `advent-tree-2026:${date}`], ['ornament', drawOrnament(config, pk, date).id]] },
+        sk,
+      );
+    });
+    const opts = optsFor(ctx, jstMidnight('2026-12-26'), new Set());
+    const l1 = layoutTier(collectDecorations(ctx, evs, opts).get('2026-12-10')!, '2026-12-10', 20);
+    const l2 = layoutTier(collectDecorations(ctx, [...evs].reverse(), opts).get('2026-12-10')!, '2026-12-10', 20);
+    expect(l1.slots.map((d) => d?.pubkey)).toEqual(l2.slots.map((d) => d?.pubkey));
+    expect(l1.slots.every((d) => d)).toBe(true);
+    expect(l1.overflow.length).toBe(5);
+  });
+});
+
+describe('growth', () => {
+  it('目安か保証日の早いほう', () => {
+    expect(growthState(config, 0, '2026-12-01').next).toMatchObject({ remaining: 25 });
+    expect(growthState(config, 30, '2026-12-01').achieved.map((s) => s.id)).toEqual(['snow']);
+    expect(growthState(config, 0, '2026-12-08').achieved.map((s) => s.id)).toEqual(['snow', 'lights']);
+    expect(growthState(config, 0, '2026-12-08').next).toMatchObject({ remaining: 200 });
+  });
+});

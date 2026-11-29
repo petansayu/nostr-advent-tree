@@ -1,0 +1,47 @@
+export type Rarity = 'normal' | 'rare' | 'limited';
+
+export interface Ornament {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  /** 限定のみ: 'YYYY-MM-DD' */
+  date?: string;
+}
+
+export interface GrowthStage {
+  id: string;
+  name: string;
+  /** お知らせの文面（「イルミネーションが点いた！」など） */
+  announce: string;
+  /** 合計数の目安。null は日付のみ */
+  threshold: number | null;
+  /** 保証日 'YYYY-MM-DD' */
+  guaranteeDate: string;
+}
+
+export interface YearConfig {
+  year: number;
+  title: string;
+  /** 開催期間（日本時間の日付） */
+  startDate: string;
+  endDate: string;
+  kind: number;
+  /** dタグの頭（コロンの前まで） */
+  dPrefix: string;
+  dPrefixTest: string;
+  tTag: string;
+  tTagTest: string;
+  /** ガチャに混ぜる文字列（先頭のコロンは含めない） */
+  gachaSalt: string;
+  /** 公開URL（kind 1 の投稿に入れる） */
+  siteUrl: string;
+  relays: string[];
+  /** 企画用アカウントの npub。空ならミュートリストを使わない */
+  organizerNpub: string;
+  /** 並び順は公開後に変えないこと */
+  normals: Ornament[];
+  rares: Ornament[];
+  limiteds: Ornament[];
+  growth: GrowthStage[];
+  messageMaxChars: number;
+}

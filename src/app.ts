@@ -1,0 +1,206 @@
+import { npubEncode } from 'nostr-tools/nip19';
+import type { YearConfig } from './config/types';
+import { makeCtx, phaseOf } from './core/context';
+import { daysBetween, formatJa, jstMidnight, nowSec } from './core/date';
+import { rarityLabel } from './core/gacha';
+import { growthState } from './core/growth';
+import { clearLogin } from './nostr/keystore';
+import { cachedProfile, fetchProfiles } from './nostr/profiles';
+import { fetchAllEvents, fetchMuted, subscribeNew } from './nostr/relays';
+import { setAllowedKinds } from './nostr/signer';
+import { Store } from './store';
+import { clear, h } from './ui/dom';
+import { openEdit, openGacha } from './ui/gacha';
+import { openLogin } from './ui/login';
+import { assetUrl } from './ui/sprites';
+import { openTierZoom, spriteImage } from './ui/tierzoom';
+import { TreeView, visibleTiers } from './ui/treeview';
+
+export function start(config: YearConfig, root: HTMLElement) {
+  const ctx = makeCtx(config, location.search);
+  setAllowedKinds([config.kind, 1]);
+  const store = new Store(ctx);
+
+  // ---- 骨組み ----
+  const logoImg = h('img', { class: 'logo-img', alt: config.title, src: assetUrl('logo.png') });
+  const logo = h('h1', { class: 'logo' }, logoImg);
+  logoImg.addEventListener('error', () => {
+    logo.textContent = '';
+    logo.append(h('span', { class: 'logo-text' }, 'Nostr Advent Tree'), h('span', { class: 'logo-year' }, String(config.year)));
+  });
+  const userBar = h('div', { class: 'userbar' });
+  const progress = h('div', { class: 'progress' });
+  const tree = new TreeView(store, (i) => openTierZoom(store, i));
+  const action = h('div', { class: 'action' });
+  const help = h(
+    'div',
+    { class: 'help' },
+    h('p', {}, '1日1回参加できます'),
+    h('p', {}, '段をタップすると飾りのメッセージが見られます'),
+  );
+  root.append(
+    ctx.test ? h('div', { class: 'test-banner' }, `テスト用の設定${ctx.testDate ? `（今日＝${ctx.testDate}）` : ''}。本番のデータとは混ざりません`) : '',
+    userBar,
+    logo,
+    progress,
+    h('div', { class: 'tree-wrap' }, tree.canvas),
+    action,
+    help,
+  );
+
+  // ---- 表示の更新 ----
+  let lastToday = store.today();
+  let countdownTimer = 0;
+
+  const renderUser = () => {
+    clear(userBar);
+    const s = store.signer;
+    if (!s) return;
+    const p = cachedProfile(s.pubkey);
+    const npub = npubEncode(s.pubkey);
+    const icon = h('img', { class: 'avatar small', alt: '', referrerpolicy: 'no-referrer', width: 24, height: 24, hidden: !p?.picture });
+    if (p?.picture) icon.src = p.picture;
+    icon.addEventListener('error', () => (icon.hidden = true));
+    userBar.append(
+      icon,
+      h('span', { class: 'user-name' }, p?.name || `${npub.slice(0, 12)}…`),
+      h(
+        'button',
+        {
+          class: 'link',
+          onclick: () => {
+            clearLogin();
+            store.setSigner(null);
+          },
+        },
+        'ログアウト',
+      ),
+    );
+  };
+
+  const renderProgress = () => {
+    clear(progress);
+    const t = store.today();
+    const phase = phaseOf(ctx, t);
+    if (phase === 'during') {
+      progress.append(h('div', { class: 'date' }, `${formatJa(t)}・${daysBetween(config.startDate, t) + 1}日目`));
+    } else if (phase === 'after') {
+      progress.append(h('div', { class: 'date' }, '完成！'));
+    }
+    if (!store.loaded) {
+      progress.append(h('div', { class: 'muted' }, 'ツリーを読み込んでいます…'));
+      return;
+    }
+    if (phase === 'before') return;
+    progress.append(h('div', {}, `飾られたオーナメント `, h('strong', {}, String(store.total)), ' 個'));
+    const g = growthState(config, store.total, t);
+    if (g.next && phase === 'during') progress.append(h('div', { class: 'muted' }, `「${g.next.stage.name}」まであと ${g.next.remaining} 個`));
+  };
+
+  const renderAction = () => {
+    clear(action);
+    clearInterval(countdownTimer);
+    const t = store.today();
+    const phase = phaseOf(ctx, t);
+    if (phase === 'before') {
+      const remain = h('div', { class: 'countdown' });
+      const tick = () => {
+        let s = Math.max(0, jstMidnight(config.startDate) - nowSec());
+        const d = Math.floor(s / 86400);
+        s -= d * 86400;
+        const hh = Math.floor(s / 3600);
+        s -= hh * 3600;
+        const mm = Math.floor(s / 60);
+        s -= mm * 60;
+        remain.textContent = `あと ${d}日 ${hh}時間 ${mm}分 ${s}秒`;
+      };
+      tick();
+      if (!ctx.testDate) countdownTimer = window.setInterval(tick, 1000);
+      action.append(h('div', { class: 'big-label' }, '12/1スタート！'), remain);
+      return;
+    }
+    if (phase === 'after') {
+      action.append(h('div', { class: 'big-label' }, 'ご参加ありがとう！'), h('p', {}, `${store.total}個の飾りで、ツリーが完成しました`));
+      return;
+    }
+    if (!store.signer) {
+      action.append(h('button', { class: 'btn primary big', onclick: () => openLogin(store) }, 'Nostrでログイン'), h('p', { class: 'muted small' }, 'ログインしなくてもツリーは見られます'));
+      return;
+    }
+    if (!store.loaded) {
+      action.append(h('p', { class: 'muted' }, '読み込み中…'));
+      return;
+    }
+    const mine = store.myDecoration(t);
+    if (!mine) {
+      action.append(h('button', { class: 'btn primary big', onclick: () => openGacha(store, afterDecorate) }, '今日のガチャを引く'));
+      return;
+    }
+    action.append(
+      h('div', { class: 'big-label' }, '今日は参加済み！'),
+      h('div', { class: 'mine' }, spriteImage(mine, 2), h('span', {}, `「${mine.ornament.name}」${rarityLabel[mine.ornament.rarity]}`)),
+      h(
+        'div',
+        { class: 'row' },
+        h('button', { class: 'btn', onclick: () => openTierZoom(store, visibleTiers(store) - 1, mine.pubkey) }, '自分の飾りを見る'),
+        h('button', { class: 'btn', onclick: () => openEdit(store, () => {}) }, 'メッセージを直す'),
+      ),
+    );
+  };
+
+  const scrollToToday = () => {
+    const r = tree.canvas.getBoundingClientRect();
+    const y = window.scrollY + r.top + r.height * tree.todayRatio() - 80;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  };
+  const afterDecorate = () => scrollToToday();
+
+  let pending = 0;
+  const renderAll = () => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      renderUser();
+      renderProgress();
+      renderAction();
+      tree.update();
+    });
+  };
+  store.onChange(renderAll);
+
+  // ログインしたら自分のプロフィールを取得
+  let lastSigner: string | null = null;
+  store.onChange(() => {
+    const pk = store.signer?.pubkey ?? null;
+    if (pk && pk !== lastSigner) fetchProfiles(config.relays, [pk]).then(renderUser, () => {});
+    lastSigner = pk;
+  });
+
+  // 日付が変わったら描き直す
+  setInterval(() => {
+    const t = store.today();
+    if (t !== lastToday) {
+      lastToday = t;
+      store.recompute();
+      renderAll();
+    }
+  }, 15000);
+
+  renderAll();
+
+  // ---- 読み込み ----
+  (async () => {
+    try {
+      store.muted = await fetchMuted(ctx, store.organizerHex).catch(() => new Set<string>());
+      const evs = await fetchAllEvents(ctx);
+      store.loaded = true;
+      store.addEvents(evs);
+      store.recompute();
+      store.emit();
+      requestAnimationFrame(() => requestAnimationFrame(scrollToToday));
+    } finally {
+      store.loaded = true;
+      renderAll();
+    }
+    subscribeNew(ctx, (e) => store.addEvents([e]));
+  })();
+}
