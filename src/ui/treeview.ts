@@ -1,9 +1,9 @@
 import { phaseOf } from '../core/context';
 import { addDays, daysBetween, formatSlash } from '../core/date';
-import { layoutTier, slotCount, TIER_COUNT, type TierLayout } from '../core/slots';
+import { layoutTier, TIER_COUNT, type TierLayout } from '../core/slots';
 import type { Store } from '../store';
 import { onSpritesChanged } from './sprites';
-import { drawDynamic, drawStatic, geometry, tierAt, W, type TierDraw, type TreeState } from './tree';
+import { drawDynamic, drawStatic, geometry, tierAt, W, type Geometry, type TierDraw, type TreeState } from './tree';
 
 export interface TierInfo {
   index: number;
@@ -11,7 +11,7 @@ export interface TierInfo {
   layout: TierLayout;
 }
 
-/** 今日の時点で何段見せるか */
+/** 今日の時点で何本の帯（何日分）を見せるか */
 export function visibleTiers(store: Store): number {
   const t = store.today();
   const p = phaseOf(store.ctx, t);
@@ -20,9 +20,19 @@ export function visibleTiers(store: Store): number {
   return daysBetween(store.ctx.config.startDate, t) + 1;
 }
 
-export function tierInfo(store: Store, i: number): TierInfo {
+/** 今日の木の画像（開始前は1日目の苗木、終了後は25日目） */
+export function treeDay(store: Store): number {
+  return Math.max(1, visibleTiers(store));
+}
+
+/** 今日の木の形。画像がまだなら null */
+export function currentGeometry(store: Store): Geometry | null {
+  return geometry(treeDay(store), visibleTiers(store));
+}
+
+export function tierInfo(store: Store, geo: Geometry, i: number): TierInfo {
   const date = addDays(store.ctx.config.startDate, i);
-  return { index: i, date, layout: layoutTier(store.byDate.get(date) ?? [], date, slotCount(i)) };
+  return { index: i, date, layout: layoutTier(store.byDate.get(date) ?? [], date, geo.bands[i].slots.length) };
 }
 
 export function toTierDraw(store: Store, info: TierInfo): TierDraw {
@@ -60,10 +70,10 @@ export class TreeView {
   }
 
   update() {
-    const visible = visibleTiers(this.store);
-    const geo = geometry(visible);
+    const geo = currentGeometry(this.store);
+    if (!geo) return; // 木の画像を読み込んだら、もう一度呼ばれる
     const tiers: TierDraw[] = [];
-    for (let i = 0; i < visible; i++) tiers.push(toTierDraw(this.store, tierInfo(this.store, i)));
+    for (let i = 0; i < geo.visible; i++) tiers.push(toTierDraw(this.store, tierInfo(this.store, geo, i)));
     const t = this.store.today();
     this.state = { geo, tiers, starLit: t >= this.store.ctx.config.endDate };
     for (const c of [this.canvas, this.staticLayer]) {
@@ -71,15 +81,18 @@ export class TreeView {
       c.height = geo.height;
     }
     this.canvas.style.aspectRatio = `${W} / ${geo.height}`;
-    drawStatic(this.staticLayer.getContext('2d')!, this.state);
+    const sg = this.staticLayer.getContext('2d')!;
+    sg.imageSmoothingEnabled = false;
+    drawStatic(sg, this.state);
     this.frame();
     this.loop();
   }
 
-  /** 今日の段の位置（キャンバス上の y、0〜1） */
+  /** 今日の帯の位置（キャンバスの高さに対する割合） */
   todayRatio(): number {
     if (!this.state || this.state.geo.visible === 0) return 0;
-    return this.state.geo.tierTop(this.state.geo.visible - 1) / this.state.geo.height;
+    const b = this.state.geo.bands[this.state.geo.visible - 1];
+    return b.top / this.state.geo.height;
   }
 
   private frame() {

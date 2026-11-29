@@ -102,7 +102,7 @@ body {
 }
 .tree-canvas {
   width: 100%;
-  max-width: 360px;
+  max-width: 384px;
   image-rendering: pixelated;
   cursor: pointer;
   display: block;

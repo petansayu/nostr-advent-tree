@@ -6,8 +6,8 @@ import { cachedProfile, fetchProfiles } from '../nostr/profiles';
 import type { Store } from '../store';
 import { h, overlay, shortNpub } from './dom';
 import { sprite } from './sprites';
-import { CX, drawDynamic, drawTierShape, slotPositions, TH, tierBottomWidth, type Geometry } from './tree';
-import { tierInfo, toTierDraw } from './treeview';
+import { drawDynamic, drawTreeImage, W } from './tree';
+import { currentGeometry, tierInfo, toTierDraw } from './treeview';
 
 const PAD = 16;
 
@@ -28,45 +28,46 @@ export function spriteImage(d: Decoration | { ornament: Decoration['ornament'] }
   return c;
 }
 
-/** 段の拡大表示（2倍） */
+/** 段の拡大表示（2倍）。その日の帯のまわりを切り抜いて、飾りはその帯の分だけ描く */
 export function openTierZoom(store: Store, index: number, focusPubkey?: string) {
-  const info = tierInfo(store, index);
-  const draw = toTierDraw(store, info);
-  const H = TH + PAD * 2 + 6;
+  const geo = currentGeometry(store);
+  if (!geo || !geo.bands[index]) return;
+  const band = geo.bands[index];
+  const info = tierInfo(store, geo, index);
+  const state = { geo, tiers: [toTierDraw(store, info)], starLit: false };
+  const xs = band.slots.map((p) => p.x);
+  const cropX = Math.max(0, Math.floor(Math.min(band.left, ...xs) - PAD));
+  const CW = Math.min(W - cropX, Math.ceil(Math.max(band.right, ...xs) + PAD) - cropX);
+  const cropY = Math.max(0, Math.floor(band.top - PAD));
+  const H = Math.ceil(band.bottom + PAD) - cropY;
   const canvas = document.createElement('canvas');
-  const cropX = Math.max(0, Math.floor(CX - tierBottomWidth(index) / 2 - 16));
-  const CW = Math.ceil(tierBottomWidth(index) + 32);
   canvas.width = CW;
   canvas.height = H;
   canvas.className = 'zoom-canvas';
   canvas.style.width = `${CW * 2}px`;
   canvas.style.height = `${H * 2}px`;
   const g = canvas.getContext('2d')!;
-  // 1段だけのジオメトリ
-  const geo: Geometry = { visible: index + 1, height: H, tierTop: () => PAD, trunkTop: 0 };
-  const state = { geo, tiers: [draw], starLit: false };
   let alive = true;
   const frame = () => {
     if (!alive) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, CW, H);
-    g.translate(-cropX, 0);
-    drawTierShape(g, index, PAD);
-    drawDynamic(g, state, performance.now(), false);
+    g.translate(-cropX, -cropY);
+    drawTreeImage(g, geo);
+    drawDynamic(g, state, performance.now(), false, index);
     setTimeout(() => requestAnimationFrame(frame), 125);
   };
 
-  const pos = slotPositions(index);
   canvas.addEventListener('click', (ev) => {
     const r = canvas.getBoundingClientRect();
     const x = ((ev.clientX - r.left) / r.width) * CW + cropX;
-    const y = ((ev.clientY - r.top) / r.height) * H;
+    const y = ((ev.clientY - r.top) / r.height) * H + cropY;
     let best = -1,
       bestD = 14 * 14;
-    pos.forEach((p, k) => {
+    band.slots.forEach((p, k) => {
       if (!info.layout.slots[k]) return;
       const dx = p.x - x,
-        dy = PAD + p.y - y,
+        dy = p.y - y,
         d = dx * dx + dy * dy;
       if (d < bestD) {
         bestD = d;

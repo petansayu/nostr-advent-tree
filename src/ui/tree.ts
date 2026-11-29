@@ -1,68 +1,186 @@
 import type { Ornament } from '../config/types';
 import { readUint32BE, sha256Bytes } from '../core/hash';
-import { slotCount, TIER_COUNT } from '../core/slots';
 import { asset, sprite } from './sprites';
 
-/** ツリーの寸法（論理ドット。1ドット = CSSの1px） */
-export const W = 360;
+/**
+ * ツリー本体は Growth の画像（tree/day-01〜25.png、200×216）を2倍で描く。
+ * 木全体が日ごとに大きくなる。今日の木を「見えている日数」の数だけ横の帯に分け、
+ * 下の帯から 12/1、12/2… の飾りを付ける。飾れる場所（スロット）は帯の中の木の幅から計算する。
+ * 寸法は論理ドット（1ドット = CSSの約1px）。
+ */
+export const W = 384;
 export const CX = W / 2;
-export const TH = 36; // 段の高さ
-const SKIRT = 6; // 下の段にかぶさる裾
-const TOP_PAD = 44; // 星の分
-// 幹と植木鉢（trunk-pot.png は 72×72。上6ドットは段の裾の下に隠れる）
-const TRUNK_H = 30;
-const POT_H = 36;
-// 植木鉢の下に見える雪原の高さ（ground.png は 360×240、平らな雪の上端が y=205）
-const GROUND_H = 29;
-const GROUND_SNOW_Y = 205;
+const SCALE = 2;
+const IMG_W = 200;
+const IMG_DX = CX - (IMG_W * SCALE) / 2; // 画像の左端（-8）
+const TOP_PAD = 36; // 星の分
+const ROW_GAP = 18; // 飾りの列の間隔（縦）
+const SLOT_GAP = 22; // 飾りの間隔（横）
+const ORN = 24;
+// 幹と植木鉢（trunk-pot.png は 72×72。上の数ドットは木の下に隠れる）
+const TRUNK_POT_H = 72;
+const TRUNK_HIDE = 6;
+// 雪原（ground.png は 384×256、平らな雪の上端が y=219）
+const GROUND_SNOW_Y = 219;
+const GROUND_BELOW = 37; // 鉢の底より下に見える雪原の高さ
 
-export const tierBottomWidth = (i: number) => Math.round(76 + (224 * (TIER_COUNT - 1 - i)) / (TIER_COUNT - 1));
-export const tierTopWidth = (i: number) => tierBottomWidth(i) - 44;
+export const treeImageName = (day: number) => `tree/day-${String(day).padStart(2, '0')}.png`;
+
+// ---------------------------------------------------------------- 木の形
+
+interface Silhouette {
+  top: number; // 画像の中で木がある一番上の行
+  bottom: number; // 一番下の行
+  left: number[]; // 行ごとの左端（なければ -1）
+  right: number[];
+}
+
+const silCache = new Map<number, Silhouette>();
+
+function silhouette(day: number): Silhouette | null {
+  const cached = silCache.get(day);
+  if (cached) return cached;
+  const img = asset(treeImageName(day));
+  if (!img) return null;
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(img, 0, 0);
+  const { data } = g.getImageData(0, 0, c.width, c.height);
+  const left: number[] = [],
+    right: number[] = [];
+  let top = -1,
+    bottom = -1;
+  for (let y = 0; y < c.height; y++) {
+    let l = -1,
+      r = -1;
+    for (let x = 0; x < c.width; x++)
+      if (data[(y * c.width + x) * 4 + 3] > 128) {
+        if (l < 0) l = x;
+        r = x;
+      }
+    left.push(l);
+    right.push(r);
+    if (l >= 0) {
+      if (top < 0) top = y;
+      bottom = y;
+    }
+  }
+  const s = { top, bottom, left, right };
+  silCache.set(day, s);
+  return s;
+}
 
 export interface SlotPos {
   x: number; // 中心
   y: number; // 中心
 }
 
-/** 段の中での y（0〜TH+SKIRT）における幅 */
-function widthAt(i: number, y: number) {
-  const wb = tierBottomWidth(i),
-    wt = tierTopWidth(i);
-  return wt + ((wb - wt) * Math.min(y, TH + SKIRT)) / (TH + SKIRT);
-}
-
-/** 段の中のスロット位置（段の上端を y=0 とする相対座標）。左から順に並ぶ */
-export function slotPositions(i: number): SlotPos[] {
-  const n = slotCount(i);
-  const lower = Math.ceil(n / 2),
-    upper = n - lower;
-  const row = (count: number, cy: number) => {
-    const w = widthAt(i, cy);
-    const left = CX - w / 2 + 14,
-      right = CX + w / 2 - 14;
-    return Array.from({ length: count }, (_, k) => ({
-      x: Math.round(count === 1 ? CX : left + ((right - left) * k) / (count - 1)),
-      y: cy,
-    }));
-  };
-  return [...row(lower, 27), ...row(upper, 12)].sort((a, b) => a.x - b.x || a.y - b.y);
+export interface Band {
+  index: number; // 0 = 一番下（12/1）
+  top: number;
+  bottom: number;
+  /** 帯のまんなかでの木の左右の端 */
+  left: number;
+  right: number;
+  slots: SlotPos[];
 }
 
 export interface Geometry {
-  visible: number; // 表示する段の数（0〜25）
+  day: number; // 表示する木の画像（1〜25）
+  visible: number; // 帯の数（0〜25）
   height: number;
-  tierTop(i: number): number;
+  /** 画像の上端（キャンバス上の y） */
+  imgY: number;
+  tipX: number;
+  tipY: number;
+  treeBottom: number;
   trunkTop: number;
+  bands: Band[];
 }
 
-export function geometry(visible: number): Geometry {
-  const trunkTop = TOP_PAD + visible * TH + SKIRT - 2;
-  return {
-    visible,
-    height: trunkTop + TRUNK_H + POT_H + GROUND_H,
-    tierTop: (i) => TOP_PAD + (visible - 1 - i) * TH,
-    trunkTop,
-  };
+/** 画像の行 → キャンバスの y */
+const rowToY = (imgY: number, row: number) => imgY + row * SCALE;
+
+/**
+ * 木の形から、あるキャンバスの y での左右の端。
+ * 枝のすき間で細くならないよう、前後数行で一番広いところを使う。
+ */
+function extentAt(sil: Silhouette, imgY: number, y: number): [number, number] {
+  const row = Math.floor((y - imgY) / SCALE);
+  let l = Infinity,
+    r = -Infinity;
+  for (let k = row - 4; k <= row + 4; k++) {
+    if (k < sil.top || k > sil.bottom) continue;
+    if (sil.left[k] < 0) continue;
+    l = Math.min(l, sil.left[k]);
+    r = Math.max(r, sil.right[k]);
+  }
+  if (!isFinite(l)) return [CX, CX];
+  return [IMG_DX + l * SCALE, IMG_DX + (r + 1) * SCALE];
+}
+
+/** 木の画像がまだ読み込めていなければ null */
+export function geometry(day: number, visible: number): Geometry | null {
+  const sil = silhouette(day);
+  if (!sil) return null;
+  const imgY = TOP_PAD - sil.top * SCALE;
+  const tipY = rowToY(imgY, sil.top);
+  const treeBottom = rowToY(imgY, sil.bottom + 1);
+  const tipRow = sil.top;
+  const tipX = IMG_DX + ((sil.left[tipRow] + sil.right[tipRow] + 1) / 2) * SCALE;
+  const trunkTop = treeBottom - TRUNK_HIDE;
+  const height = trunkTop + TRUNK_POT_H + GROUND_BELOW;
+
+  const bands: Band[] = [];
+  if (visible > 0) {
+    // 帯の境目：どの日も飾れる数がだいたい同じになるよう、木の面積（使える幅）で等分する。
+    // 高さで等分すると、今日の帯が細い先端になって、ほとんど飾れなくなるため。
+    const ys: number[] = [];
+    const cum: number[] = [0];
+    for (let y = tipY; y < treeBottom; y++) {
+      const [l, r] = extentAt(sil, imgY, y);
+      ys.push(y);
+      cum.push(cum[cum.length - 1] + Math.max(0, r - l - ORN));
+    }
+    const total = cum[cum.length - 1];
+    /** 下から k 本目の帯の上端の y（k = visible なら木のてっぺん） */
+    const boundary = (k: number) => {
+      if (k <= 0) return treeBottom;
+      if (k >= visible) return tipY;
+      const target = total * (1 - k / visible); // 上から数えた面積
+      let i = 0;
+      while (i < ys.length && cum[i + 1] < target) i++;
+      return ys[Math.min(i, ys.length - 1)];
+    };
+    for (let k = 0; k < visible; k++) {
+      const top = boundary(k + 1);
+      const bottom = boundary(k);
+      const bandH = bottom - top;
+      const rows = Math.max(1, Math.round(bandH / ROW_GAP));
+      const slots: SlotPos[] = [];
+      for (let r = 0; r < rows; r++) {
+        const y = Math.round(top + ((r + 0.5) * bandH) / rows);
+        const [l, rr] = extentAt(sil, imgY, y);
+        const usable = rr - l - ORN - 4;
+        if (usable < 0) continue;
+        const count = Math.floor(usable / SLOT_GAP) + 1;
+        const x0 = l + 2 + ORN / 2,
+          x1 = rr - 2 - ORN / 2;
+        for (let i = 0; i < count; i++) slots.push({ x: Math.round(count === 1 ? (l + rr) / 2 : x0 + ((x1 - x0) * i) / (count - 1)), y });
+      }
+      if (slots.length === 0) {
+        const y = Math.round((top + bottom) / 2);
+        const [l, rr] = extentAt(sil, imgY, y);
+        slots.push({ x: Math.round((l + rr) / 2), y });
+      }
+      slots.sort((a, b) => a.x - b.x || a.y - b.y);
+      const [l, rr] = extentAt(sil, imgY, (top + bottom) / 2);
+      bands.push({ index: k, top, bottom, left: l, right: rr, slots });
+    }
+  }
+  return { day, visible, height, imgY, tipX, tipY, treeBottom, trunkTop, bands };
 }
 
 // ---------------------------------------------------------------- 描画
@@ -81,58 +199,12 @@ export interface TierDraw {
   overflow: number;
 }
 
-const C = {
-  outline: '#173322',
-  dark: '#1f4a2a',
-  base: '#2f6b3a',
-  light: '#4f9a50',
-  snow: '#eef6ff',
-  snowShade: '#b9d0ea',
-  trunk: '#7a4a2a',
-  trunkDark: '#5a321c',
-  pot: '#b8423a',
-  potDark: '#8a2c28',
-  gold: '#e8b84a',
-  plate: '#f3e6c4',
-  plateText: '#4a2c1e',
-};
-
-/** 1つの段の形（ドット絵）。oy は段の上端 */
-export function drawTierShape(g: CanvasRenderingContext2D, i: number, oy: number) {
-  const total = TH + SKIRT;
-  for (let y = 0; y < total; y++) {
-    const w = Math.round(widthAt(i, y));
-    const x0 = Math.round(CX - w / 2),
-      x1 = x0 + w;
-    // 裾のギザギザ（下4ドット）：12ドットごとに丸くたれ下がる
-    const fromBottom = total - 1 - y;
-    for (let x = x0; x < x1; x++) {
-      if (fromBottom < 3 && Math.abs(((x - x0) % 12) - 6) > 3 + fromBottom) continue;
-      const rel = (x - x0) / w;
-      let col = C.base;
-      if (x === x0 || x === x1 - 1 || fromBottom === 0) col = C.outline;
-      else if (rel < 0.28 && (x + y) % 2 === 0) col = C.light;
-      else if (rel < 0.14) col = C.light;
-      else if (rel > 0.8 && (x + y) % 2 === 0) col = C.dark;
-      else if (rel > 0.9) col = C.dark;
-      else if (fromBottom < 3) col = C.dark;
-      g.fillStyle = col;
-      g.fillRect(x, oy + y, 1, 1);
-    }
-    if (y === 0) {
-      // 上の縁にうっすら雪
-      g.fillStyle = C.snow;
-      g.fillRect(x0 + 2, oy, w - 4, 1);
-    }
-  }
-}
-
 function drawPlate(g: CanvasRenderingContext2D, x: number, y: number, text: string, w = 26) {
-  g.fillStyle = C.plateText;
+  g.fillStyle = '#4a2c1e';
   g.fillRect(x, y, w, 11);
-  g.fillStyle = C.plate;
+  g.fillStyle = '#f3e6c4';
   g.fillRect(x + 1, y + 1, w - 2, 9);
-  g.fillStyle = C.plateText;
+  g.fillStyle = '#4a2c1e';
   g.font = 'bold 8px sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -140,85 +212,25 @@ function drawPlate(g: CanvasRenderingContext2D, x: number, y: number, text: stri
 }
 
 /** 星（32×32）。lit で光る */
-export function drawStar(g: CanvasRenderingContext2D, cx: number, cy: number, lit: boolean, t = 0) {
+export function drawStar(g: CanvasRenderingContext2D, cx: number, cy: number, lit: boolean) {
   const img = asset(lit ? 'star-on.png' : 'star-off.png');
-  if (img) {
-    g.drawImage(img, cx - 16, cy - 16, 32, 32);
-    return;
-  }
-  const R = 15,
-    r = 6.5;
-  const pts: [number, number][] = [];
-  for (let k = 0; k < 10; k++) {
-    const a = -Math.PI / 2 + (k * Math.PI) / 5;
-    const rr = k % 2 === 0 ? R : r;
-    pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
-  }
-  const inside = (x: number, y: number) => {
-    let c = false;
-    for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) {
-      const [xa, ya] = pts[a],
-        [xb, yb] = pts[b];
-      if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) c = !c;
-    }
-    return c;
-  };
-  if (lit) {
-    const pulse = 0.5 + 0.5 * Math.sin(t / 300);
-    g.fillStyle = `rgba(255, 230, 140, ${0.25 + 0.2 * pulse})`;
-    for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4;
-      for (let d = 18; d < 24 + pulse * 3; d += 2) g.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), 2, 2);
-    }
-  }
-  for (let y = -16; y < 16; y++)
-    for (let x = -16; x < 16; x++) {
-      if (!inside(x + 0.5, y + 0.5)) continue;
-      const edge = !inside(x - 0.5, y + 0.5) || !inside(x + 1.5, y + 0.5) || !inside(x + 0.5, y - 0.5) || !inside(x + 0.5, y + 1.5);
-      g.fillStyle = edge ? '#7a5a1e' : lit ? (x + y < -4 ? '#fff4b0' : '#ffd23f') : x + y < -4 ? '#b8a06a' : '#8f7a4a';
-      g.fillRect(cx + x, cy + y, 1, 1);
-    }
+  if (img) g.drawImage(img, Math.round(cx - 16), Math.round(cy - 16), 32, 32);
+}
+
+export function drawTreeImage(g: CanvasRenderingContext2D, geo: Geometry) {
+  const img = asset(treeImageName(geo.day));
+  if (!img) return;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, IMG_DX, geo.imgY, img.naturalWidth * SCALE, img.naturalHeight * SCALE);
 }
 
 function drawTrunkPotGround(g: CanvasRenderingContext2D, geo: Geometry) {
-  const y0 = geo.trunkTop;
-  const potBottom = y0 + TRUNK_H + POT_H;
+  const potBottom = geo.trunkTop + TRUNK_POT_H;
   const ground = asset('ground.png');
   const trunk = asset('trunk-pot.png');
-  if (ground && trunk) {
-    // 平らな雪の上端が、鉢の底より6ドット上にくるように
-    g.drawImage(ground, 0, potBottom - 6 - GROUND_SNOW_Y);
-    g.drawImage(trunk, CX - 36, y0 - 6);
-    return;
-  }
-  g.fillStyle = C.trunkDark;
-  g.fillRect(CX - 12, y0, 24, TRUNK_H);
-  g.fillStyle = C.trunk;
-  g.fillRect(CX - 11, y0, 16, TRUNK_H);
-  // 植木鉢
-  const py = y0 + TRUNK_H;
-  for (let y = 0; y < POT_H; y++) {
-    const w = 64 - Math.round((y * 14) / POT_H);
-    const x0 = CX - w / 2;
-    g.fillStyle = C.potDark;
-    g.fillRect(x0, py + y, w, 1);
-    g.fillStyle = y === 0 || y === POT_H - 1 ? C.potDark : C.pot;
-    g.fillRect(x0 + 1, py + y, w - 10, 1);
-  }
-  g.fillStyle = C.gold;
-  g.fillRect(CX - 31, py + 10, 60, 3);
-  g.fillStyle = C.snow;
-  g.fillRect(CX - 30, py, 60, 2);
-  // 雪原
-  const gy = py + POT_H - 6;
-  for (let y = 0; y < GROUND_H + 6; y++) {
-    g.fillStyle = y < 2 ? C.snowShade : (y + Math.floor(y / 3)) % 7 === 0 ? C.snowShade : C.snow;
-    const inset = Math.max(0, 40 - y * 6);
-    g.fillRect(inset, gy + y, W - inset * 2, 1);
-  }
-  // 鉢を雪の上に重ね直す（下端）
-  g.fillStyle = C.potDark;
-  g.fillRect(CX - 25, py + POT_H - 6, 50, 6);
+  // 平らな雪の上端が、鉢の底より6ドット上にくるように
+  if (ground) g.drawImage(ground, 0, potBottom - 6 - GROUND_SNOW_Y);
+  if (trunk) g.drawImage(trunk, CX - 36, geo.trunkTop);
 }
 
 function hashFrac(s: string, k: number) {
@@ -259,7 +271,7 @@ export function drawOrnament(g: CanvasRenderingContext2D, o: OrnamentDraw, cx: n
     g.fillStyle = '#ff6b8a';
     g.fillRect(hx, hy, 2, 1);
     g.fillRect(hx + 3, hy, 2, 1);
-    g.fillRect(hx - 0, hy + 1, 5, 1);
+    g.fillRect(hx, hy + 1, 5, 1);
     g.fillRect(hx + 1, hy + 2, 3, 1);
     g.fillRect(hx + 2, hy + 3, 1, 1);
   }
@@ -271,41 +283,44 @@ export interface TreeState {
   starLit: boolean;
 }
 
-/** 段の形・札・幹など、動かない部分 */
+/** 木・札・幹など、動かない部分 */
 export function drawStatic(g: CanvasRenderingContext2D, s: TreeState) {
   const { geo } = s;
   g.clearRect(0, 0, W, geo.height);
   drawTrunkPotGround(g, geo);
-  for (let i = 0; i < geo.visible; i++) drawTierShape(g, i, geo.tierTop(i));
-  for (const tier of s.tiers) {
-    const top = geo.tierTop(tier.index);
-    const wb = tierBottomWidth(tier.index);
-    drawPlate(g, Math.min(W - 27, CX + wb / 2 + 2), top + TH - 12, tier.label);
-    if (tier.overflow > 0) drawPlate(g, Math.max(1, CX - wb / 2 - 28), top + TH - 12, `+${tier.overflow}`);
+  drawTreeImage(g, geo);
+  // 日付の札（飾りきれなかった数も「12/3 +5」のように同じ札に）。
+  // 下の帯は細いので、重なるときは上へずらす
+  let lastY = Infinity;
+  for (const tier of [...s.tiers].sort((a, b) => a.index - b.index)) {
+    const b = geo.bands[tier.index];
+    const text = tier.overflow > 0 ? `${tier.label} +${tier.overflow}` : tier.label;
+    const w = tier.overflow > 0 ? 26 + 6 * String(tier.overflow).length + 6 : 26;
+    const y = Math.min(Math.round((b.top + b.bottom) / 2) - 5, lastY - 12);
+    lastY = y;
+    drawPlate(g, Math.min(W - w - 1, Math.round(b.right) + 2), y, text, w);
   }
 }
 
-export function drawDynamic(g: CanvasRenderingContext2D, s: TreeState, t: number, withStar = true) {
+/** 飾り（と星）。only を渡すとその帯の飾りだけ */
+export function drawDynamic(g: CanvasRenderingContext2D, s: TreeState, t: number, withStar = true, only?: number) {
   const { geo } = s;
-  if (withStar) {
-    // 星：一番上に見えている段のてっぺん
-    const starY = geo.visible > 0 ? geo.tierTop(geo.visible - 1) - 12 : geo.trunkTop - 14;
-    drawStar(g, CX, starY, s.starLit, t);
-  }
+  if (withStar) drawStar(g, geo.tipX, geo.tipY - 12, s.starLit);
   for (const tier of s.tiers) {
-    const top = geo.tierTop(tier.index);
-    const pos = slotPositions(tier.index);
+    if (only !== undefined && tier.index !== only) continue;
+    const pos = geo.bands[tier.index].slots;
     tier.slots.forEach((o, k) => {
-      if (o) drawOrnament(g, o, pos[k].x, top + pos[k].y, t);
+      if (o) drawOrnament(g, o, pos[k].x, pos[k].y, t);
     });
   }
 }
 
-/** y 座標（ツリーのキャンバス上）がどの段か */
+/** y 座標（ツリーのキャンバス上）がどの帯か */
 export function tierAt(geo: Geometry, y: number): number | null {
-  for (let i = geo.visible - 1; i >= 0; i--) {
-    const top = geo.tierTop(i);
-    if (y >= top - 6 && y < top + TH) return i;
-  }
+  for (const b of geo.bands) if (y >= b.top && y < b.bottom) return b.index;
+  // 一番上・一番下の帯は、少し外側をタップしても反応させる
+  const n = geo.bands.length;
+  if (n && y < geo.bands[n - 1].top && y >= geo.bands[n - 1].top - 16) return n - 1;
+  if (n && y >= geo.bands[0].bottom && y < geo.bands[0].bottom + 12) return 0;
   return null;
 }

@@ -194,6 +194,9 @@ export function start(config: YearConfig, root: HTMLElement) {
       const evs = await fetchAllEvents(ctx);
       store.loaded = true;
       store.addEvents(evs);
+      // テスト用：?test=1&fake=200 で、見た目を確かめるための仮の飾りをこの画面の中だけで作る（送信しない）
+      const fake = Number(new URLSearchParams(location.search).get('fake') ?? 0);
+      if (ctx.test && fake > 0) store.addEvents(await makeFakeEvents(store, Math.min(fake, 1000)));
       store.recompute();
       store.emit();
       requestAnimationFrame(() => requestAnimationFrame(scrollToToday));
@@ -203,4 +206,35 @@ export function start(config: YearConfig, root: HTMLElement) {
     }
     subscribeNew(ctx, (e) => store.addEvents([e]));
   })();
+}
+
+/** テスト用の仮の飾り（ランダムな鍵で、今日までの日付に散らばらせる） */
+async function makeFakeEvents(store: Store, n: number) {
+  const { finalizeEvent, generateSecretKey, getPublicKey } = await import('nostr-tools/pure');
+  const { drawOrnament } = await import('./core/gacha');
+  const { addDays } = await import('./core/date');
+  const { dTagFor } = await import('./core/context');
+  const days = Math.max(1, visibleTiers(store));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const sk = generateSecretKey();
+    const pk = getPublicKey(sk);
+    const date = addDays(store.ctx.config.startDate, i % days);
+    out.push(
+      finalizeEvent(
+        {
+          kind: store.ctx.config.kind,
+          created_at: nowSec() - i,
+          content: `テスト${i + 1}`,
+          tags: [
+            ['d', dTagFor(store.ctx, date)],
+            ['ornament', drawOrnament(store.ctx.config, pk, date).id],
+            ['t', store.ctx.tTag],
+          ],
+        },
+        sk,
+      ),
+    );
+  }
+  return out;
 }

@@ -9,9 +9,10 @@
  * 出力:
  *   public/2026/assets/ornaments/<ID>.png   オーナメント（24×24、共通パレット）
  *   public/2026/assets/*.png                背景・装飾・UI
+ *   public/2026/assets/tree/day-XX.png      ツリー本体（assets/raw/growth/ からコピー）
  *   assets/preview/index.html               確認用ページ（nearest / area / 既存の24×24 を並べる）
  */
-import { mkdirSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import config from '../src/config/2026';
@@ -300,8 +301,8 @@ interface Single {
 /** 背景・装飾・UI。大きさはドットの数（画面では整数倍に拡大して表示） */
 const SINGLES: Single[] = [
   { file: 'bg-1.png', names: ['sky.png'], w: 240, h: 360, opaque: true },
-  { file: 'bg-2.png', names: ['ground.png'], w: 360, h: 240, align: 'bottom' },
-  { file: 'bg-3.png', names: ['aurora.png'], w: 360, h: 240 },
+  { file: 'bg-2.png', names: ['ground.png'], w: 384, h: 256, align: 'bottom' },
+  { file: 'bg-3.png', names: ['aurora.png'], w: 384, h: 256 },
   { file: 'tree-1.png', names: ['trunk-pot.png'], w: 72, h: 72, align: 'bottom' },
   { file: 'tree-2.png', names: ['star-off.png', 'star-on.png'], w: 32, h: 32 },
   { file: 'tree-3.png', names: ['bulb-red.png', 'bulb-yellow.png', 'bulb-blue.png', 'bulb-green.png'], w: 10, h: 10 },
@@ -336,6 +337,15 @@ async function convertSingles(method: Method): Promise<string[]> {
   if (existsSync(`${RAW}/ui-4.png`)) {
     await sharp(`${RAW}/ui-4.png`).resize(1200, 800, { fit: 'cover' }).png({ compressionLevel: 9, palette: true, quality: 90 }).toFile(`${OUT}/ogp.png`);
     written.push('ogp.png');
+  }
+  // ツリー本体（Growth の25枚。すでにドット絵なのでそのままコピー）
+  const growth = `${RAW}/growth`;
+  if (existsSync(growth)) {
+    mkdirSync(`${OUT}/tree`, { recursive: true });
+    for (const f of readdirSync(growth).filter((f) => /^day-\d{2}\.png$/.test(f))) {
+      copyFileSync(`${growth}/${f}`, `${OUT}/tree/${f}`);
+      written.push(`tree/${f}`);
+    }
   }
   // ファビコン（光る星）
   if (existsSync(`${OUT}/star-on.png`)) {
