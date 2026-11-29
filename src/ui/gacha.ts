@@ -144,7 +144,12 @@ function messageForm(
       toast(edit ? 'メッセージを直しました' : 'ツリーに飾りました！');
       onDone();
     } catch (e) {
-      err.textContent = e instanceof Error ? e.message : '送信できませんでした';
+      err.textContent =
+        signer.method !== 'nsec' && e instanceof Error && /timed out|timeout/i.test(e.message)
+          ? '署名が届きませんでした。署名アプリを確かめて、もう一度押してください'
+          : e instanceof Error
+            ? e.message
+            : '送信できませんでした';
       submit.disabled = false;
       submit.textContent = edit ? '直す' : '飾る';
     }

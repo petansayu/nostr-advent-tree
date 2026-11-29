@@ -3,7 +3,7 @@ import { addDays, daysBetween, formatSlash } from '../core/date';
 import { layoutTier, TIER_COUNT, type TierLayout } from '../core/slots';
 import type { Store } from '../store';
 import { onSpritesChanged } from './sprites';
-import { drawDynamic, drawStatic, geometry, tierAt, W, type Geometry, type TierDraw, type TreeState } from './tree';
+import { drawBurst, drawDynamic, drawStatic, findOrnamentPos, geometry, tierAt, W, type Geometry, type TierDraw, type TreeState } from './tree';
 
 export interface TierInfo {
   index: number;
@@ -52,6 +52,9 @@ export class TreeView {
   private staticLayer = document.createElement('canvas');
   private state: TreeState | null = null;
   private timer = 0;
+  private flashSeed: string | null = null;
+  private flashStart = 0;
+  private static FLASH_MS = 1800;
 
   constructor(
     private store: Store,
@@ -95,16 +98,40 @@ export class TreeView {
     return b.top / this.state.geo.height;
   }
 
+  /** 飾りに「キラッ」を出す（seed = 公開鍵:日付） */
+  flash(seed: string) {
+    this.flashSeed = seed;
+    this.flashStart = performance.now();
+    this.loop();
+  }
+
+  /** 飾りの位置（キャンバスの高さに対する割合）。なければ null */
+  ornamentRatio(seed: string): number | null {
+    if (!this.state) return null;
+    const p = findOrnamentPos(this.state, seed);
+    return p ? p.y / this.state.geo.height : null;
+  }
+
   private frame() {
     if (!this.state) return;
+    const now = performance.now();
     this.g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.g.drawImage(this.staticLayer, 0, 0);
-    drawDynamic(this.g, this.state, performance.now());
+    drawDynamic(this.g, this.state, now);
+    if (this.flashSeed) {
+      const p = (now - this.flashStart) / TreeView.FLASH_MS;
+      const pos = findOrnamentPos(this.state, this.flashSeed);
+      if (p >= 1) {
+        this.flashSeed = null;
+        this.loop();
+      } else if (pos) drawBurst(this.g, pos.x, pos.y, Math.max(0, p), this.flashSeed);
+    }
   }
 
   private loop() {
     clearInterval(this.timer);
     if (document.hidden) return;
-    this.timer = window.setInterval(() => this.frame(), 125);
+    // キラッの間はなめらかに、ふだんは控えめに描き直す
+    this.timer = window.setInterval(() => this.frame(), this.flashSeed ? 33 : 125);
   }
 }

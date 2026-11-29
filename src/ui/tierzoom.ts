@@ -5,7 +5,7 @@ import type { Decoration } from '../core/validate';
 import { cachedProfile, fetchProfiles } from '../nostr/profiles';
 import type { Store } from '../store';
 import { h, overlay, shortNpub } from './dom';
-import { sprite } from './sprites';
+import { onSpritesChanged, sprite } from './sprites';
 import { drawDynamic, drawTreeImage, W } from './tree';
 import { currentGeometry, tierInfo, toTierDraw } from './treeview';
 
@@ -18,12 +18,12 @@ export function spriteImage(d: Decoration | { ornament: Decoration['ornament'] }
   c.className = 'sprite';
   c.style.width = c.style.height = `${24 * scale}px`;
   const g = c.getContext('2d')!;
-  const s = sprite(d.ornament);
   const draw = () => {
     g.clearRect(0, 0, 24, 24);
-    g.drawImage(s, 0, 0, 24, 24);
+    g.drawImage(sprite(d.ornament), 0, 0, 24, 24);
   };
-  if (s instanceof HTMLImageElement && !s.complete) s.addEventListener('load', draw);
+  // まだ仮の絵なら、本物の画像が届いたときに描き直す
+  if (!(sprite(d.ornament) instanceof HTMLImageElement)) onSpritesChanged(draw);
   draw();
   return c;
 }

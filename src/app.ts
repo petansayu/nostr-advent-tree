@@ -4,13 +4,15 @@ import { makeCtx, phaseOf } from './core/context';
 import { daysBetween, formatJa, jstMidnight, nowSec } from './core/date';
 import { rarityLabel } from './core/gacha';
 import { growthState } from './core/growth';
-import { clearLogin } from './nostr/keystore';
+import { clearLogin, lastMethod } from './nostr/keystore';
+import { restoreNip46 } from './nostr/nip46';
 import { cachedProfile, fetchProfiles } from './nostr/profiles';
 import { fetchAllEvents, fetchMuted, subscribeNew } from './nostr/relays';
 import { setAllowedKinds } from './nostr/signer';
 import { Store } from './store';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
+import { announceNewStages, Snow } from './ui/effects';
 import { openLogin } from './ui/login';
 import { assetUrl } from './ui/sprites';
 import { openTierZoom, spriteImage } from './ui/tierzoom';
@@ -69,6 +71,7 @@ export function start(config: YearConfig, root: HTMLElement) {
         {
           class: 'link',
           onclick: () => {
+            store.signer?.close?.();
             clearLogin();
             store.setSigner(null);
           },
@@ -153,7 +156,21 @@ export function start(config: YearConfig, root: HTMLElement) {
     const y = window.scrollY + r.top + r.height * tree.todayRatio() - 80;
     window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
   };
-  const afterDecorate = () => scrollToToday();
+  /** 飾ったあと：自分の飾りが見える所までスクロールして「キラッ」 */
+  const afterDecorate = () => {
+    const me = store.signer?.pubkey;
+    if (!me) return;
+    const seed = `${me}:${store.today()}`;
+    // 描き直し（requestAnimationFrame）が終わってから位置を調べる
+    setTimeout(() => {
+      const ratio = tree.ornamentRatio(seed);
+      if (ratio === null) return scrollToToday(); // 飾りきれず「+N」に入ったとき
+      const r = tree.canvas.getBoundingClientRect();
+      const y = window.scrollY + r.top + r.height * ratio - window.innerHeight * 0.4;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      setTimeout(() => tree.flash(seed), 450);
+    }, 120);
+  };
 
   let pending = 0;
   const renderAll = () => {
@@ -163,9 +180,20 @@ export function start(config: YearConfig, root: HTMLElement) {
       renderProgress();
       renderAction();
       tree.update();
+      renderEffects();
     });
   };
   store.onChange(renderAll);
+
+  // 成長演出（目安の数か保証日の早いほう）。初めて出たときはお知らせ
+  const snow = new Snow();
+  const renderEffects = () => {
+    const t = store.today();
+    if (phaseOf(ctx, t) === 'before') return snow.set(false);
+    const { achieved } = growthState(config, store.total, t);
+    snow.set(achieved.some((s) => s.id === 'snow'));
+    if (store.loaded) announceNewStages(ctx.tTag, achieved);
+  };
 
   // ログインしたら自分のプロフィールを取得
   let lastSigner: string | null = null;
@@ -184,6 +212,12 @@ export function start(config: YearConfig, root: HTMLElement) {
       renderAll();
     }
   }, 15000);
+
+  // 前回 Nostr Connect でログインしていたら、そのまま続ける
+  if (lastMethod() === 'nip46') {
+    const s = restoreNip46();
+    if (s) store.setSigner(s);
+  }
 
   renderAll();
 

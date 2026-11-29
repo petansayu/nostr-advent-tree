@@ -516,3 +516,40 @@ textarea.text {
   max-width: 90vw;
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
 }
+
+/* ---- 成長演出 ---- */
+.snow-layer {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, 100%);
+  height: 100vh;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: 4; /* 今日の行動（5）とお知らせ（20）の下 */
+}
+.announce {
+  text-align: center;
+  padding: 8px 0 4px;
+}
+.announce-star {
+  font-size: 40px;
+  color: var(--gold);
+  animation: pop 0.6s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.announce-text {
+  font-size: 20px;
+  font-weight: bold;
+  margin: 8px 0 16px;
+}
+.nc-area {
+  text-align: center;
+  margin: 8px 0;
+}
+.nc-area .qr {
+  display: block;
+  margin: 8px auto;
+  image-rendering: pixelated;
+  max-width: 100%;
+}

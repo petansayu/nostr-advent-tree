@@ -349,3 +349,62 @@ export function tierAt(geo: Geometry, y: number): number | null {
   if (n && y >= geo.bands[0].bottom && y < geo.bands[0].bottom + 12) return 0;
   return null;
 }
+
+/**
+ * 自分の飾りが付いたときの「キラッ」。p は 0〜1（経過の割合）。
+ * 8方向に光の粒が広がりながら消え、まんなかが一瞬白く光る。まわりに小さな星がまたたく。
+ */
+export function drawBurst(g: CanvasRenderingContext2D, cx: number, cy: number, p: number, seed: string) {
+  const ease = 1 - (1 - p) * (1 - p);
+  const alpha = Math.max(0, 1 - p);
+  const rgba = (r: number, gg: number, b: number, a: number) => `rgba(${r}, ${gg}, ${b}, ${Math.max(0, a)})`;
+  // まんなかの光（4方向に伸びる十字の星。最初に大きく、すぐ小さくなる）
+  if (p < 0.45) {
+    const q = p / 0.45;
+    const s = Math.round(4 + 14 * (1 - Math.abs(q - 0.25) / 0.75));
+    g.fillStyle = rgba(255, 255, 255, 1 - q * 0.7);
+    g.fillRect(cx - s, cy - 1, s * 2 + 1, 3);
+    g.fillRect(cx - 1, cy - s, 3, s * 2 + 1);
+    g.fillRect(cx - 3, cy - 3, 7, 7);
+    g.fillStyle = rgba(255, 236, 140, 1 - q);
+    g.fillRect(cx - 2, cy - 2, 5, 5);
+  }
+  // 広がる光の輪（点線）
+  const ring = 8 + 26 * ease;
+  g.fillStyle = rgba(255, 248, 210, alpha * 0.8);
+  for (let k = 0; k < 24; k++) {
+    const a = (k * Math.PI * 2) / 24;
+    g.fillRect(Math.round(cx + Math.cos(a) * ring) - 1, Math.round(cy + Math.sin(a) * ring) - 1, 2, 2);
+  }
+  // 8方向に飛ぶ光の粒（金と白）
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4 + Math.PI / 8;
+    const d = 12 + 30 * ease;
+    g.fillStyle = k % 2 === 0 ? rgba(255, 215, 90, alpha) : rgba(255, 255, 255, alpha);
+    g.fillRect(Math.round(cx + Math.cos(a) * d) - 1, Math.round(cy + Math.sin(a) * d) - 1, 3, 3);
+    g.fillRect(Math.round(cx + Math.cos(a) * (d - 6)), Math.round(cy + Math.sin(a) * (d - 6)), 2, 2);
+  }
+  // まわりにまたたく星
+  for (let k = 0; k < 6; k++) {
+    const start = hashFrac(seed, 40 + k) * 0.45;
+    const q = (p - start) / 0.45;
+    if (q < 0 || q > 1) continue;
+    const a = hashFrac(seed, 50 + k) * Math.PI * 2;
+    const d = 16 + hashFrac(seed, 60 + k) * 20;
+    const x = Math.round(cx + Math.cos(a) * d),
+      y = Math.round(cy + Math.sin(a) * d);
+    const s = q < 0.3 || q > 0.7 ? 2 : 3;
+    g.fillStyle = rgba(255, 243, 160, 1 - q * 0.8);
+    g.fillRect(x - s, y, s * 2 + 1, 1);
+    g.fillRect(x, y - s, 1, s * 2 + 1);
+  }
+}
+
+/** 飾りの位置（seed = 公開鍵:日付）。見つからなければ null */
+export function findOrnamentPos(s: TreeState, seed: string): SlotPos | null {
+  for (const tier of s.tiers) {
+    const k = tier.slots.findIndex((o) => o?.seed === seed);
+    if (k >= 0) return s.geo.bands[tier.index].slots[k];
+  }
+  return null;
+}

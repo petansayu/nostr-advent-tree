@@ -36,6 +36,11 @@ export const lastMethod = () => get(K_LAST) as LoginMethod | null;
 export const setLastMethod = (m: LoginMethod) => set(K_LAST, m);
 export const savedNcryptsec = () => get(K_NCRYPTSEC);
 
+/** NIP-46 の接続情報（このサイト用の接続鍵と接続先。ユーザーの秘密鍵ではない） */
+export const loadNip46 = () => get(K_NIP46);
+export const saveNip46 = (v: string) => set(K_NIP46, v);
+export const clearNip46 = () => del(K_NIP46);
+
 export function saveEncrypted(sk: Uint8Array, password: string) {
   set(K_NCRYPTSEC, encrypt(sk, password, 16, 0x02));
 }

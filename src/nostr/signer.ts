@@ -8,6 +8,8 @@ export interface Signer {
   pubkey: string;
   /** 生の署名。直接呼ばず signGuarded を通すこと */
   sign(t: EventTemplate): Promise<Event>;
+  /** 接続を閉じる（NIP-46） */
+  close?: () => Promise<void> | void;
 }
 
 /** このサイトが署名してよい kind。これ以外は署名しない */

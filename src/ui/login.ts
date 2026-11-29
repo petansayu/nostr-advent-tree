@@ -9,7 +9,9 @@ import {
   setLastMethod,
 } from '../nostr/keystore';
 import { cachedProfile, fetchProfiles } from '../nostr/profiles';
-import { hasNip07, nip07Signer, secretKeySigner } from '../nostr/signer';
+import { connectBunker, waitNostrConnect } from '../nostr/nip46';
+import { hasNip07, nip07Signer, secretKeySigner, type Signer } from '../nostr/signer';
+import qrcode from 'qrcode-generator';
 import type { Store } from '../store';
 import { clear, h, overlay, shortNpub } from './dom';
 
@@ -43,11 +45,11 @@ const nextPaint = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 
 export function openLogin(store: Store) {
   const box = h('div', { class: 'login' });
-  const { close } = overlay(box);
+  const { close } = overlay(box, { onClose: () => abort?.abort() });
   const err = h('p', { class: 'error', role: 'alert' });
   const showErr = (e: unknown) => (err.textContent = e instanceof Error ? e.message : 'うまくいきませんでした');
 
-  const done = (signer: ReturnType<typeof secretKeySigner>) => {
+  const done = (signer: Signer) => {
     store.setSigner(signer);
     setLastMethod(signer.method);
     close();
@@ -96,9 +98,9 @@ export function openLogin(store: Store) {
       pw.addEventListener('keydown', (e) => e.key === 'Enter' && go());
       parts.push(h('div', { class: 'login-opt saved' }, h('h3', {}, 'この端末に保存した鍵でログイン'), pw, h('button', { class: 'btn primary', onclick: go }, 'ログイン'), h('p', { class: 'muted small' }, PW_NOTE)));
     }
-    if (lastMethod() === 'nsec') parts.push(nsec, nip07);
-    else parts.push(nip07, nsec);
-    parts.push(h('div', { class: 'login-opt' }, h('p', { class: 'muted small' }, 'Nostr Connect（NIP-46）でのログインは12/3までに追加予定です')));
+    const nip46 = h('div', { class: 'login-opt' }, h('button', { class: 'btn', onclick: nip46Form }, 'Nostr Connect（NIP-46）でログイン'), h('p', { class: 'muted small' }, 'Amber や鍵管理サービスで署名します'));
+    const order = { nip07: [nip07, nsec, nip46], nsec: [nsec, nip07, nip46], nip46: [nip46, nip07, nsec] } as const;
+    parts.push(...order[lastMethod() ?? 'nip07']);
 
     box.append(h('h2', {}, 'Nostrでログイン'), ...parts, err);
   };
@@ -196,5 +198,87 @@ export function openLogin(store: Store) {
     );
   };
 
+  // ---- Nostr Connect（NIP-46） ----
+  let abort: AbortController | null = null;
+  const stopWaiting = () => {
+    abort?.abort();
+    abort = null;
+  };
+  const nip46Form = () => {
+    clear(box);
+    err.textContent = '';
+    const bunker = h('input', { type: 'text', class: 'text', placeholder: 'bunker://…', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off' });
+    const connectBtn = h('button', { class: 'btn primary' }, '接続');
+    connectBtn.addEventListener('click', async () => {
+      err.textContent = '署名アプリで接続を許可してください…';
+      connectBtn.disabled = true;
+      try {
+        done(await connectBunker(store.ctx.config, bunker.value));
+      } catch (e) {
+        showErr(e);
+        connectBtn.disabled = false;
+      }
+    });
+    const qrArea = h('div', { class: 'nc-area' });
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const showBtn = h('button', { class: 'btn' }, touch ? '署名アプリを開いて接続' : 'QRコードを表示して接続');
+    showBtn.addEventListener('click', async () => {
+      stopWaiting();
+      abort = new AbortController();
+      clear(qrArea);
+      err.textContent = '';
+      try {
+        const signer = await waitNostrConnect(
+          store.ctx.config,
+          (uri) => {
+            if (touch) qrArea.append(h('a', { class: 'btn primary', href: uri }, '署名アプリで開く'));
+            else qrArea.append(qrCanvas(uri));
+            qrArea.append(
+              h('p', { class: 'muted small' }, touch ? '署名アプリで接続を許可したら、この画面に戻ってきてください' : 'Amber などの署名アプリで読み取ってください'),
+              h('button', { class: 'link', onclick: () => navigator.clipboard?.writeText(uri).then(() => (err.textContent = 'コピーしました')) }, '接続用の文字列をコピー'),
+              h('p', { class: 'muted small' }, '接続を待っています…'),
+            );
+          },
+          abort.signal,
+        );
+        abort = null;
+        done(signer);
+      } catch (e) {
+        if (abort?.signal.aborted) return;
+        showErr(e instanceof Error && /abort/i.test(e.message) ? new Error('接続をやめました') : new Error('接続できませんでした。もう一度お試しください'));
+      }
+    });
+    box.append(
+      h('h2', {}, 'Nostr Connect でログイン'),
+      h('h3', {}, 'bunker:// のURLを貼り付ける'),
+      bunker,
+      connectBtn,
+      h('h3', {}, touch ? '署名アプリ（Amber など）を開く' : 'QRコードで接続する'),
+      showBtn,
+      qrArea,
+      h('p', { class: 'muted small' }, 'このサイトがお願いする権限は、飾りの記録（kind 31225）とタイムラインへの投稿（kind 1）の署名だけです。'),
+      err,
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => (stopWaiting(), home()) }, '戻る')),
+    );
+  };
+
   home();
+}
+
+/** QRコードをキャンバスに描く（innerHTML を使わない） */
+function qrCanvas(text: string): HTMLCanvasElement {
+  const q = qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  const n = q.getModuleCount();
+  const cell = Math.max(2, Math.floor(220 / (n + 8)));
+  const c = document.createElement('canvas');
+  c.width = c.height = (n + 8) * cell;
+  c.className = 'qr';
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * cell, (y + 4) * cell, cell, cell);
+  return c;
 }
