@@ -18,7 +18,7 @@ const config: YearConfig = {
   gachaSalt: 'nostr-advent-tree-2026',
   siteUrl: 'https://petansayu.github.io/nostr-advent-tree/2026/',
   relays: ['wss://yabu.me', 'wss://relay-jp.nostr.wirednet.jp', 'wss://r.kojira.io'],
-  organizerNpub: '',
+  organizerNpub: 'npub1eruvs9z0l2yfgvf5feh09z3y70vrz28p0nw24e8z7nw572guy2cqe4rm84',
   messageMaxChars: 100,
   normals: [
     { id: 'red-ball', name: '赤い玉', rarity: 'normal' },
