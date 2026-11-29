@@ -19,7 +19,24 @@ import config from '../src/config/2026';
 import { makeCtx, phaseOf } from '../src/core/context';
 import { addDays, isDateString, jstDateOf, jstMidnight, nowSec } from '../src/core/date';
 import { collectDecorations, optsFor, totalCount } from '../src/core/validate';
-import { fetchAllEvents, fetchMuted, pool, publish } from '../src/nostr/relays';
+import WebSocket from 'ws';
+
+// Node 22 の組み込み WebSocket は、接続に失敗すると nostr-tools と組み合わせて無限ループになるため、ws を使う。
+// リレーのプールは読み込んだ時点の WebSocket を使うので、先に差し替えてから読み込む。
+(globalThis as unknown as { WebSocket: unknown }).WebSocket = WebSocket;
+const { fetchAllEvents, fetchMuted, pool, publish } = await import('../src/nostr/relays');
+
+/** 各リレーにつながるか（ログ用） */
+async function checkRelays() {
+  for (const url of config.relays) {
+    try {
+      await pool.ensureRelay(url, { connectionTimeout: 8000 });
+      console.log(`リレー ${url}: 接続OK`);
+    } catch {
+      console.log(`リレー ${url}: 接続できません`);
+    }
+  }
+}
 
 function arg(name: string): string | undefined {
   const a = process.argv.find((x) => x === `--${name}` || x.startsWith(`--${name}=`));
@@ -77,6 +94,7 @@ async function main() {
     return;
   }
 
+  await checkRelays();
   const sk = readKey();
   if (!sk && !dryRun) fail('NOSTR_NSEC が登録されていません');
   const keyHex = sk ? getPublicKey(sk) : null;
