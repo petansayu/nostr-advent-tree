@@ -17,9 +17,15 @@ const TOP_PAD = 36; // 星の分
 const ROW_GAP = 15; // 飾りの列の間隔（縦）
 const SLOT_GAP = 18; // 飾りの間隔（横）
 const ORN = 24;
-// 幹と植木鉢（trunk-pot.png は 72×72。上の数ドットは木の下に隠れる）
+// 幹と植木鉢（trunk-pot.png は 72×72。0〜7行目が切り口、8〜21行目が幹、22行目からが鉢）
+// どちらも木の画像の「後ろ」に描く。幹は画像の切り株を使わず、幹の1行（BARK_ROW）を縦に伸ばして
+// まっすぐな幹にし、葉がしっかり茂っている所まで差し込む。植木鉢は POT_FROM 行目から下だけを使う。
 const TRUNK_POT_H = 72;
-const TRUNK_HIDE = 6;
+const BARK_ROW = 14;
+const POT_FROM = 20;
+const POT_TOP_ROW = 22;
+const POT_UNDER_TREE = 4; // 鉢のふちを木の裾の何ドット上まで隠すか
+const TRUNK_INTO_FOLIAGE = 12; // 葉が茂っている所から、さらに何ドット上まで幹を伸ばすか
 // 雪原（ground.png は 384×256、平らな雪の上端が y=219）
 const GROUND_SNOW_Y = 219;
 const GROUND_BELOW = 37; // 鉢の底より下に見える雪原の高さ
@@ -33,6 +39,8 @@ interface Silhouette {
   bottom: number; // 一番下の行
   left: number[]; // 行ごとの左端（なければ -1）
   right: number[];
+  /** 幹のあたり（まんなか16ドット）が葉でほぼ埋まっている一番下の行 */
+  solidBottom: number;
 }
 
 const silCache = new Map<number, Silhouette>();
@@ -67,7 +75,14 @@ function silhouette(day: number): Silhouette | null {
       bottom = y;
     }
   }
-  const s = { top, bottom, left, right };
+  const mid = Math.floor(c.width / 2);
+  let solidBottom = top;
+  for (let y = top; y <= bottom; y++) {
+    let n = 0;
+    for (let x = mid - 8; x < mid + 8; x++) if (data[(y * c.width + x) * 4 + 3] > 128) n++;
+    if (n >= 12) solidBottom = y;
+  }
+  const s = { top, bottom, left, right, solidBottom };
   silCache.set(day, s);
   return s;
 }
@@ -96,7 +111,10 @@ export interface Geometry {
   tipX: number;
   tipY: number;
   treeBottom: number;
+  /** trunk-pot.png の0行目の y */
   trunkTop: number;
+  /** 木の後ろに伸ばす幹の上端の y */
+  barkTop: number;
   bands: Band[];
 }
 
@@ -130,7 +148,9 @@ export function geometry(day: number, visible: number): Geometry | null {
   const treeBottom = rowToY(imgY, sil.bottom + 1);
   const tipRow = sil.top;
   const tipX = IMG_DX + ((sil.left[tipRow] + sil.right[tipRow] + 1) / 2) * SCALE;
-  const trunkTop = treeBottom - TRUNK_HIDE;
+  // 鉢のふちが木の裾に少し隠れる位置。幹は葉が茂っている所の少し上まで
+  const trunkTop = treeBottom - POT_UNDER_TREE - POT_TOP_ROW;
+  const barkTop = Math.min(trunkTop + POT_FROM, rowToY(imgY, sil.solidBottom + 1) - TRUNK_INTO_FOLIAGE);
   const height = trunkTop + TRUNK_POT_H + GROUND_BELOW;
 
   const bands: Band[] = [];
@@ -180,7 +200,7 @@ export function geometry(day: number, visible: number): Geometry | null {
       bands.push({ index: k, top, bottom, left: l, right: rr, slots });
     }
   }
-  return { day, visible, height, imgY, tipX, tipY, treeBottom, trunkTop, bands };
+  return { day, visible, height, imgY, tipX, tipY, treeBottom, trunkTop, barkTop, bands };
 }
 
 // ---------------------------------------------------------------- 描画
@@ -230,7 +250,12 @@ function drawTrunkPotGround(g: CanvasRenderingContext2D, geo: Geometry) {
   const trunk = asset('trunk-pot.png');
   // 平らな雪の上端が、鉢の底より6ドット上にくるように
   if (ground) g.drawImage(ground, 0, potBottom - 6 - GROUND_SNOW_Y);
-  if (trunk) g.drawImage(trunk, CX - 36, geo.trunkTop);
+  if (!trunk) return;
+  const x = CX - 36;
+  // まっすぐな幹（幹の1行を縦に伸ばす）。この後に木の画像を重ねるので、上の部分は葉に隠れる
+  g.drawImage(trunk, 0, BARK_ROW, 72, 1, x, geo.barkTop, 72, geo.trunkTop + POT_FROM + 2 - geo.barkTop);
+  // 植木鉢
+  g.drawImage(trunk, 0, POT_FROM, 72, TRUNK_POT_H - POT_FROM, x, geo.trunkTop + POT_FROM, 72, TRUNK_POT_H - POT_FROM);
 }
 
 function hashFrac(s: string, k: number) {
