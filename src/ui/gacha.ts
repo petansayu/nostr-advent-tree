@@ -7,6 +7,7 @@ import { publish } from '../nostr/relays';
 import { signGuarded } from '../nostr/signer';
 import type { Store } from '../store';
 import { clear, h, overlay, toast } from './dom';
+import { assetUrl } from './sprites';
 import { spriteImage } from './tierzoom';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -22,18 +23,19 @@ export function openGacha(store: Store, onDecorated: () => void) {
     const date = store.today();
     const orn = drawOrnament(store.ctx.config, signer.pubkey, date);
     clear(box);
-    const machine = h(
-      'div',
-      { class: 'machine' },
-      h('div', { class: 'dome' }, ...Array.from({ length: 9 }, (_, k) => h('span', { class: `cap c${k % 3}` }))),
-      h('div', { class: 'body' }, h('div', { class: 'handle' }), h('div', { class: 'exit' })),
-    );
+    const machine = h('div', { class: 'machine' }, h('img', { class: 'machine-img', src: assetUrl('gacha.png'), alt: 'ガチャマシン', width: 200, height: 200 }));
     const btn = h('button', { class: 'btn primary big' }, 'ハンドルを回す');
     btn.addEventListener('click', async () => {
       btn.disabled = true;
       machine.classList.add('turning');
       await sleep(1200);
-      const capsule = h('button', { class: `capsule r-${orn.rarity}`, 'aria-label': 'カプセルを開ける' });
+      machine.classList.remove('turning');
+      // カプセルの色でレア度が分かる（銀＝ノーマル、水色＝レア、金＝限定）
+      const capsule = h(
+        'button',
+        { class: `capsule r-${orn.rarity}`, 'aria-label': 'カプセルを開ける' },
+        h('img', { src: assetUrl(`capsule-${orn.rarity}.png`), alt: '', width: 64, height: 64 }),
+      );
       machine.append(capsule);
       btn.textContent = 'カプセルをタップして開けよう';
       const open = () => reveal(orn, date);

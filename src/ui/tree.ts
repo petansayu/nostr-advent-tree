@@ -1,7 +1,7 @@
 import type { Ornament } from '../config/types';
 import { readUint32BE, sha256Bytes } from '../core/hash';
 import { slotCount, TIER_COUNT } from '../core/slots';
-import { sprite } from './sprites';
+import { asset, sprite } from './sprites';
 
 /** ツリーの寸法（論理ドット。1ドット = CSSの1px） */
 export const W = 360;
@@ -9,9 +9,12 @@ export const CX = W / 2;
 export const TH = 36; // 段の高さ
 const SKIRT = 6; // 下の段にかぶさる裾
 const TOP_PAD = 44; // 星の分
-const TRUNK_H = 26;
-const POT_H = 34;
-const GROUND_H = 60;
+// 幹と植木鉢（trunk-pot.png は 72×72。上6ドットは段の裾の下に隠れる）
+const TRUNK_H = 30;
+const POT_H = 36;
+// 植木鉢の下に見える雪原の高さ（ground.png は 360×240、平らな雪の上端が y=205）
+const GROUND_H = 29;
+const GROUND_SNOW_Y = 205;
 
 export const tierBottomWidth = (i: number) => Math.round(76 + (224 * (TIER_COUNT - 1 - i)) / (TIER_COUNT - 1));
 export const tierTopWidth = (i: number) => tierBottomWidth(i) - 44;
@@ -138,6 +141,11 @@ function drawPlate(g: CanvasRenderingContext2D, x: number, y: number, text: stri
 
 /** 星（32×32）。lit で光る */
 export function drawStar(g: CanvasRenderingContext2D, cx: number, cy: number, lit: boolean, t = 0) {
+  const img = asset(lit ? 'star-on.png' : 'star-off.png');
+  if (img) {
+    g.drawImage(img, cx - 16, cy - 16, 32, 32);
+    return;
+  }
   const R = 15,
     r = 6.5;
   const pts: [number, number][] = [];
@@ -174,6 +182,15 @@ export function drawStar(g: CanvasRenderingContext2D, cx: number, cy: number, li
 
 function drawTrunkPotGround(g: CanvasRenderingContext2D, geo: Geometry) {
   const y0 = geo.trunkTop;
+  const potBottom = y0 + TRUNK_H + POT_H;
+  const ground = asset('ground.png');
+  const trunk = asset('trunk-pot.png');
+  if (ground && trunk) {
+    // 平らな雪の上端が、鉢の底より6ドット上にくるように
+    g.drawImage(ground, 0, potBottom - 6 - GROUND_SNOW_Y);
+    g.drawImage(trunk, CX - 36, y0 - 6);
+    return;
+  }
   g.fillStyle = C.trunkDark;
   g.fillRect(CX - 12, y0, 24, TRUNK_H);
   g.fillStyle = C.trunk;

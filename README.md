@@ -31,3 +31,16 @@ node scripts/check-relays.mjs [tタグ]   # 各リレーに保存されている
 - 手元で文面を見る：`npm run post -- --dry-run --date=2026-12-10 --slot=noon`
 - 同じ日・同じ時間帯の投稿がもうあれば、何もしない
 - 失敗すると GitHub からメールが届くので、そのときは手動で投稿する
+
+## 画像の変換
+
+ChatGPT で作った画像を `assets/raw/`（ファイル名は `normal-1.png`、`limited-A.png`、`bg-1.png` など）に入れて：
+
+```
+npm run assets                      # 指定どおりニアレストネイバーで縮小
+npm run assets -- --method=area     # 色を平均してから縮小
+```
+
+- 出力：`public/2026/assets/`（オーナメントは `ornaments/<ID>.png`、24×24・共通32色パレット）
+- 確認用ページ：`npm run dev` のあと http://localhost:5173/nostr-advent-tree/assets/preview/index.html
+- `assets/raw/` は大きいので git に入れていない（元の画像は手元に保管する）

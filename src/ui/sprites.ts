@@ -28,6 +28,21 @@ export function sprite(o: Ornament): Sprite {
   return s;
 }
 
+const assets = new Map<string, HTMLImageElement | null>();
+
+/** 背景・装飾の画像。読み込めたら画像、まだ（または失敗）なら null */
+export function asset(name: string): HTMLImageElement | null {
+  if (assets.has(name)) return assets.get(name)!;
+  assets.set(name, null);
+  const img = new Image();
+  img.onload = () => {
+    assets.set(name, img);
+    listeners.forEach((f) => f());
+  };
+  img.src = assetUrl(name);
+  return null;
+}
+
 const PAL = ['#d9534f', '#4a7fd4', '#e8b84a', '#c9ced6', '#d96aa7', '#8a5a3c', '#5aa86a', '#9a6ad9', '#e07b39', '#57c1c9'];
 
 /** 仮の絵：金具付きの玉。色は ID から決める。レアは白い星、限定は金の縁 */

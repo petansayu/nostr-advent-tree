@@ -2,3 +2,5 @@ node_modules/
 dist/
 assets/raw/
 *.local
+assets/premade/
+assets/preview/
