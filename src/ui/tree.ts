@@ -351,6 +351,20 @@ function drawSnowman(g: CanvasRenderingContext2D, geo: Geometry) {
   baseImage(g, geo, 'snowman.png', (w) => CX - 36 + POT_LEFT - SNOWMAN_GAP - w);
 }
 
+// オーロラ（aurora.png は 384×256）。ツリーのキャンバスの一番上から、木の後ろの夜空に重ねる。
+// 縁取りが濃いので、少しだけ透かして夜空になじませる
+const AURORA_ALPHA = 0.8;
+
+function drawAurora(g: CanvasRenderingContext2D) {
+  const img = asset('aurora.png');
+  if (!img) return;
+  g.save();
+  g.globalAlpha = AURORA_ALPHA;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0, W, (W * img.naturalHeight) / img.naturalWidth);
+  g.restore();
+}
+
 function hashFrac(s: string, k: number) {
   return (readUint32BE(sha256Bytes(`${s}:${k}`), 0) % 1000) / 1000;
 }
@@ -405,12 +419,15 @@ export interface TreeState {
   presents: boolean;
   /** 雪だるまが出ているか */
   snowman: boolean;
+  /** オーロラが出ているか */
+  aurora: boolean;
 }
 
 /** 木・札・幹など、動かない部分 */
 export function drawStatic(g: CanvasRenderingContext2D, s: TreeState) {
   const { geo } = s;
   g.clearRect(0, 0, W, geo.height);
+  if (s.aurora) drawAurora(g);
   drawTrunkPotGround(g, geo);
   drawTreeImage(g, geo);
   if (s.presents) drawPresents(g, geo);
