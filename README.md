@@ -40,6 +40,14 @@ node scripts/check-relays.mjs [tタグ]   # 各リレーに保存されている
 - 撮り直し：GitHub の Actions → Daily screenshot → Run workflow で日付を入れる（`test` にチェックすると、テスト用のデータで撮ってダウンロード用に残すだけ）
 - 手元で撮る：`npx tsx scripts/screenshot.ts --date=2026-12-01`（初回だけ `npx playwright install chromium`）
 
+## 荒らし対策（ミュート）
+
+企画用アカウントのミュートリスト（kind 10000）の**公開**の部分（p タグ）に入っている人の飾りは、サイトにも自動投稿の数にも出ない。非公開（暗号化）で入れたミュートはサイトには効かない。
+
+- 効いているか確かめる：GitHub の Actions → Check mutes → Run workflow（npub を入れると、その人が消えているかも出る）。読むだけで何も送らない
+- 手元で：`npm run mutes -- --npub=npub1...`
+- GitHub からは yabu.me にしかつながらないので、ミュートは yabu.me にも届くアプリで行う
+
 ## 画像の変換
 
 ChatGPT で作った画像を `assets/raw/`（ファイル名は `normal-1.png`、`limited-A.png`、`bg-1.png` など）に入れて：
