@@ -12,7 +12,7 @@ import { setAllowedKinds } from './nostr/signer';
 import { Store } from './store';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
-import { announceNewStages, Snow } from './ui/effects';
+import { announceNewStages, celebrate, Snow } from './ui/effects';
 import { openLogin } from './ui/login';
 import { assetUrl } from './ui/sprites';
 import { openTierZoom, spriteImage } from './ui/tierzoom';
@@ -185,6 +185,16 @@ export function start(config: YearConfig, root: HTMLElement) {
   };
   store.onChange(renderAll);
 
+  /** 完成のお祝い画面に出す数 */
+  const finalStats = () => {
+    const people = new Set<string>();
+    for (const list of store.byDate.values()) for (const d of list) people.add(d.pubkey);
+    const me = store.signer?.pubkey;
+    let myDays: number | null = null;
+    if (me) myDays = [...store.byDate.values()].filter((list) => list.some((d) => d.pubkey === me)).length;
+    return { total: store.total, people: people.size, myDays };
+  };
+
   // 成長演出（目安の数か保証日の早いほう）。初めて出たときはお知らせ
   const snow = new Snow();
   const renderEffects = () => {
@@ -192,7 +202,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     if (phaseOf(ctx, t) === 'before') return snow.set(false);
     const { achieved } = growthState(config, store.total, t);
     snow.set(achieved.some((s) => s.id === 'snow'));
-    if (store.loaded) announceNewStages(ctx.tTag, achieved);
+    if (store.loaded) announceNewStages(ctx.tTag, achieved, finalStats);
   };
 
   // ログインしたら自分のプロフィールを取得
@@ -234,6 +244,8 @@ export function start(config: YearConfig, root: HTMLElement) {
       store.recompute();
       store.emit();
       requestAnimationFrame(() => requestAnimationFrame(scrollToToday));
+      // テスト用：?test=1&celebrate=1 で、完成のお祝い画面を何度でも出す
+      if (ctx.test && new URLSearchParams(location.search).get('celebrate') === '1') setTimeout(() => celebrate(finalStats()), 300);
     } finally {
       store.loaded = true;
       renderAll();

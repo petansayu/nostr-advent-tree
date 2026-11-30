@@ -543,6 +543,46 @@ textarea.text {
   font-weight: bold;
   margin: 8px 0 16px;
 }
+.panel.celebrate-panel {
+  background: #141a3c;
+  color: #fff1d4;
+  border-color: var(--gold);
+}
+.celebrate-panel .close {
+  color: #fff1d4;
+}
+.celebrate {
+  text-align: center;
+}
+.celebrate-canvas {
+  display: block;
+  width: 320px;
+  max-width: 100%;
+  aspect-ratio: 160 / 96;
+  margin: 0 auto 4px;
+  image-rendering: pixelated;
+}
+.panel .celebrate-title {
+  font-size: 24px;
+  color: var(--gold);
+  margin: 4px 0 8px;
+  padding: 0;
+  animation: pop 0.6s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.celebrate p {
+  margin: 4px 0;
+}
+.celebrate .celebrate-sub {
+  font-size: 17px;
+  font-weight: bold;
+}
+.celebrate .celebrate-mine {
+  margin-top: 10px;
+  color: #ffd9e3;
+}
+.celebrate .btn {
+  margin-top: 14px;
+}
 .nc-area {
   text-align: center;
   margin: 8px 0;

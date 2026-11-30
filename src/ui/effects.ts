@@ -1,5 +1,6 @@
 import type { GrowthStage } from '../config/types';
 import { h, overlay } from './dom';
+import { asset } from './sprites';
 
 /**
  * 成長演出のうち、画面全体にかかるもの（いまは雪）。
@@ -124,13 +125,23 @@ function saveSeen(tTag: string, seen: Set<string>) {
  */
 const IMPLEMENTED = new Set(['snow', 'lights', 'presents', 'snowman', 'aurora', 'star']);
 
+/** お祝い画面に出す数 */
+export interface FinalStats {
+  total: number;
+  people: number;
+  /** ログイン中の人が参加した日数（ログインしていなければ null） */
+  myDays: number | null;
+}
+
 /** まだ見ていない演出があれば、お知らせを出す（見たかどうかは端末に保存） */
-export function announceNewStages(tTag: string, achieved: GrowthStage[]) {
+export function announceNewStages(tTag: string, achieved: GrowthStage[], stats: () => FinalStats) {
   const seen = loadSeen(tTag);
   const fresh = achieved.filter((s) => IMPLEMENTED.has(s.id) && !seen.has(s.id));
   if (fresh.length === 0) return;
   for (const s of fresh) seen.add(s.id);
   saveSeen(tTag, seen);
+  // 星が灯ったら（12/25）、ほかのお知らせの代わりに完成のお祝い画面
+  if (fresh.some((s) => s.id === 'star')) return celebrate(stats());
   const { close } = overlay(
     h(
       'div',
@@ -141,4 +152,108 @@ export function announceNewStages(tTag: string, achieved: GrowthStage[]) {
     ),
     { className: 'announce-panel' },
   );
+}
+
+// ---------------------------------------------------------------- 完成のお祝い画面（12/25）
+
+const CW = 160, // ドット（画面では2倍）
+  CH = 96;
+const FIRE_COLORS = ['#ffd75a', '#ff6b6b', '#7fd6ff', '#9dff8a', '#ff9be0', '#ffffff'];
+
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number; // 秒
+  color: string;
+}
+
+/** 完成のお祝い画面。光る星のまわりに花火が上がる */
+export function celebrate(st: FinalStats) {
+  const canvas = document.createElement('canvas');
+  canvas.width = CW;
+  canvas.height = CH;
+  canvas.className = 'celebrate-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  const g = canvas.getContext('2d')!;
+  const sparks: Spark[] = [];
+  let alive = true;
+  let last = performance.now();
+  let nextBurst = 0;
+  const burst = (x: number, y: number) => {
+    const color = FIRE_COLORS[Math.floor(Math.random() * FIRE_COLORS.length)];
+    const n = 18;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const sp = 22 + Math.random() * 8;
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.9 + Math.random() * 0.4, color });
+    }
+  };
+  const frame = (now: number) => {
+    if (!alive) return;
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (now >= nextBurst) {
+      // 星の左右に交互に
+      const side = Math.random() < 0.5 ? -1 : 1;
+      burst(CW / 2 + side * (30 + Math.random() * 40), 14 + Math.random() * 40);
+      nextBurst = now + 450 + Math.random() * 500;
+    }
+    g.clearRect(0, 0, CW, CH);
+    // 星のまわりの光（市松模様で、ゆっくり大きさが変わる）
+    const cx = CW / 2,
+      cy = CH / 2;
+    const r = 22 + Math.sin(now / 400) * 3;
+    g.fillStyle = 'rgba(255, 215, 90, 0.55)';
+    for (let yy = -30; yy <= 30; yy++)
+      for (let xx = -30; xx <= 30; xx++) {
+        const d = Math.sqrt(xx * xx + yy * yy);
+        if (d > 17 && d < r && (xx + yy) % 2 === 0) g.fillRect(cx + xx, cy + yy, 1, 1);
+      }
+    // 8方向の光の筋（回る）
+    g.fillStyle = 'rgba(255, 240, 170, 0.8)';
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + now / 3000;
+      for (let d = 26; d < 26 + 8 + (k % 2) * 6; d += 2) g.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d), 1, 1);
+    }
+    const star = asset('star-on.png');
+    if (star) {
+      g.imageSmoothingEnabled = false;
+      g.drawImage(star, cx - 16, cy - 16, 32, 32);
+    }
+    // 花火
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      p.vy += 18 * dt; // 少し落ちる
+      p.vx *= 0.97;
+      p.vy *= 0.97;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.life < 0.3 && Math.random() < 0.5) continue; // 消えぎわはチラチラ
+      g.fillStyle = p.color;
+      g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+    }
+    requestAnimationFrame(frame);
+  };
+
+  const lines = [h('p', { class: 'celebrate-sub' }, 'ツリーが完成しました'), h('p', {}, `${st.total}個の飾りが集まりました`), h('p', {}, `${st.people}人が参加してくれました`)];
+  if (st.myDays) lines.push(h('p', { class: 'celebrate-mine' }, `あなたは${st.myDays}日参加しました。ありがとう！`));
+  const { close } = overlay(
+    h(
+      'div',
+      { class: 'celebrate' },
+      canvas,
+      h('h2', { class: 'celebrate-title' }, 'メリークリスマス！'),
+      ...lines,
+      h('button', { class: 'btn primary', onclick: () => close() }, 'ツリーを見る'),
+    ),
+    { className: 'celebrate-panel', onClose: () => (alive = false) },
+  );
+  requestAnimationFrame(frame);
 }
