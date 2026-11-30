@@ -32,6 +32,14 @@ node scripts/check-relays.mjs [tタグ]   # 各リレーに保存されている
 - 同じ日・同じ時間帯の投稿がもうあれば、何もしない
 - 失敗すると GitHub からメールが届くので、そのときは手動で投稿する
 
+## 毎日のスクリーンショット
+
+`.github/workflows/daily-screenshot.yml` が日本時間の 0:05 に動き、前の日の終わり（23:59 の時点）のツリーを撮って `screenshots/2026/YYYY-MM-DD.png` に保存する（12/1〜12/25 の分だけ）。
+
+- サイトを `?snapshot=YYYY-MM-DD` で開いて撮る。その日より後の飾りは数えず、ログインやボタンも出ない見るだけの表示なので、定期実行が遅れても同じ画像になる
+- 撮り直し：GitHub の Actions → Daily screenshot → Run workflow で日付を入れる（`test` にチェックすると、テスト用のデータで撮ってダウンロード用に残すだけ）
+- 手元で撮る：`npx tsx scripts/screenshot.ts --date=2026-12-01`（初回だけ `npx playwright install chromium`）
+
 ## 画像の変換
 
 ChatGPT で作った画像を `assets/raw/`（ファイル名は `normal-1.png`、`limited-A.png`、`bg-1.png` など）に入れて：
