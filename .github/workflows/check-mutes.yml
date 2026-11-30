@@ -1,0 +1,33 @@
+name: Check mutes (ミュートがサイトに効いているか確かめる)
+
+# 読むだけ。何も投稿しない。GitHub の Actions → Check mutes → Run workflow で動かす。
+# 結果は、動いたあとの「check」→「Check」の中に出る。
+on:
+  workflow_dispatch:
+    inputs:
+      npub:
+        description: '確かめたい人の npub（空なら、ミュートしている人の一覧だけ）'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check
+        env:
+          NPUB: ${{ inputs.npub }}
+        run: |
+          args=()
+          if [ -n "$NPUB" ]; then args+=("--npub=$NPUB"); fi
+          npx tsx scripts/check-mutes.ts "${args[@]}"

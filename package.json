@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "post": "tsx scripts/daily-post.ts",
+    "mutes": "tsx scripts/check-mutes.ts",
     "assets": "tsx scripts/convert-assets.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
