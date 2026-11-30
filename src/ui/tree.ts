@@ -322,6 +322,23 @@ function drawTrunkPotGround(g: CanvasRenderingContext2D, geo: Geometry) {
   g.drawImage(trunk, 0, POT_FROM, 72, TRUNK_POT_H - POT_FROM, x, geo.trunkTop + POT_FROM, 72, TRUNK_POT_H - POT_FROM);
 }
 
+// プレゼントの山（presents.png は 48×32、下の端に雪が付いている）。
+// 木と同じ2倍で描く（1倍だと箱が小さすぎて何かわからないため）。鉢の右どなりの雪の上に、鉢に少し重ねて置く
+const PRESENTS_SCALE = 2;
+const POT_RIGHT = 65; // trunk-pot.png の鉢の右端の列
+const PRESENTS_OVER_POT = 14; // 鉢の右端に何ドット重ねるか
+const PRESENTS_SINK = 4; // 鉢の底より何ドット下まで（雪に少し埋まって見えるように）
+
+function drawPresents(g: CanvasRenderingContext2D, geo: Geometry) {
+  const img = asset('presents.png');
+  if (!img) return;
+  const w = img.naturalWidth * PRESENTS_SCALE,
+    hh = img.naturalHeight * PRESENTS_SCALE;
+  const potBottom = geo.trunkTop + TRUNK_POT_H;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, CX - 36 + POT_RIGHT + 1 - PRESENTS_OVER_POT, potBottom + PRESENTS_SINK - hh, w, hh);
+}
+
 function hashFrac(s: string, k: number) {
   return (readUint32BE(sha256Bytes(`${s}:${k}`), 0) % 1000) / 1000;
 }
@@ -372,6 +389,8 @@ export interface TreeState {
   starLit: boolean;
   /** イルミネーションが点いているか */
   lights: boolean;
+  /** プレゼントが出ているか */
+  presents: boolean;
 }
 
 /** 木・札・幹など、動かない部分 */
@@ -380,6 +399,7 @@ export function drawStatic(g: CanvasRenderingContext2D, s: TreeState) {
   g.clearRect(0, 0, W, geo.height);
   drawTrunkPotGround(g, geo);
   drawTreeImage(g, geo);
+  if (s.presents) drawPresents(g, geo);
   // 日付の札（飾りきれなかった数も「12/3 +5」のように同じ札に）。
   // 下の帯は細いので、重なるときは上へずらす
   let lastY = Infinity;

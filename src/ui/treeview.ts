@@ -79,8 +79,9 @@ export class TreeView {
     const tiers: TierDraw[] = [];
     for (let i = 0; i < geo.visible; i++) tiers.push(toTierDraw(this.store, tierInfo(this.store, geo, i)));
     const t = this.store.today();
-    const lights = growthState(this.store.ctx.config, this.store.total, t).achieved.some((s) => s.id === 'lights');
-    this.state = { geo, tiers, starLit: t >= this.store.ctx.config.endDate, lights };
+    const achieved = growthState(this.store.ctx.config, this.store.total, t).achieved;
+    const has = (id: string) => achieved.some((s) => s.id === id);
+    this.state = { geo, tiers, starLit: t >= this.store.ctx.config.endDate, lights: has('lights'), presents: has('presents') };
     for (const c of [this.canvas, this.staticLayer]) {
       c.width = W;
       c.height = geo.height;

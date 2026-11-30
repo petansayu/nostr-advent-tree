@@ -122,7 +122,7 @@ function saveSeen(tTag: string, seen: Set<string>) {
  * 画面に出せるようになった演出。演出を作ったらここに足す。
  * まだ作っていない演出はお知らせしない（「見た」にも記録しないので、作ったあとでお知らせが出る）。
  */
-const IMPLEMENTED = new Set(['snow', 'lights', 'star']);
+const IMPLEMENTED = new Set(['snow', 'lights', 'presents', 'star']);
 
 /** まだ見ていない演出があれば、お知らせを出す（見たかどうかは端末に保存） */
 export function announceNewStages(tTag: string, achieved: GrowthStage[]) {
