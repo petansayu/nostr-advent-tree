@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import config from '../src/config/2026';
 import { makeCtx } from '../src/core/context';
 import { addDays, jstDateOf, jstMidnight } from '../src/core/date';
@@ -168,5 +168,45 @@ describe('growth', () => {
     expect(growthState(config, 30, '2026-12-01').achieved.map((s) => s.id)).toEqual(['snow']);
     expect(growthState(config, 0, '2026-12-08').achieved.map((s) => s.id)).toEqual(['snow', 'lights']);
     expect(growthState(config, 0, '2026-12-08').next).toMatchObject({ remaining: 200 });
+  });
+});
+
+describe('スクリーンショット用の表示（?snapshot=）', () => {
+  it('本番のデータのまま、「今日」がその日になる', async () => {
+    const { today } = await import('../src/core/context');
+    const sctx = makeCtx(config, '?snapshot=2026-12-01');
+    expect(sctx.test).toBe(false);
+    expect(sctx.tTag).toBe(config.tTag);
+    expect(today(sctx)).toBe('2026-12-01');
+  });
+  it('その日より後の飾りは数えない', async () => {
+    const { Store } = await import('../src/store');
+    const sctx = makeCtx(config, '?snapshot=2026-12-01');
+    const sk = generateSecretKey();
+    const pk = getPublicKey(sk);
+    const ev = (date: string) =>
+      finalizeEvent(
+        {
+          kind: config.kind,
+          created_at: jstMidnight(date) + 3600,
+          content: '',
+          tags: [
+            ['d', `${config.dPrefix}:${date}`],
+            ['ornament', drawOrnament(config, pk, date).id],
+          ],
+        },
+        sk,
+      );
+    // 12/3 の 0:10（日本時間）に、12/1 の分を撮るとき
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-02T15:10:00Z'));
+    try {
+      const store = new Store(sctx);
+      store.addEvents([ev('2026-12-01'), ev('2026-12-02')]);
+      expect(store.total).toBe(1);
+      expect([...store.byDate.keys()]).toEqual(['2026-12-01']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

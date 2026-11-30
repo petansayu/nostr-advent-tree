@@ -1,0 +1,64 @@
+name: Daily screenshot (毎日のツリーのスクリーンショット)
+
+# 日本時間の 0:05（UTC 15:05）に、前の日の終わり（23:59 の時点）のツリーを撮る。
+# サイトを ?snapshot=日付 で開くので、定期実行が遅れても、その日の終わりの状態がそのまま写る。
+# 12/1〜12/25 の分だけ撮る（12/2 の 0:05 〜 12/26 の 0:05）。それ以外はスクリプトが何もせずに終わる。
+# 撮った画像は screenshots/2026/YYYY-MM-DD.png としてリポジトリに保存する。
+on:
+  schedule:
+    - cron: '5 15 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '撮る日 YYYY-MM-DD（空ならきのう）'
+        type: string
+        default: ''
+      test:
+        description: 'テスト用のデータで撮る（保存はせず、ダウンロード用に残すだけ）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-screenshot
+  cancel-in-progress: false
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Shoot
+        env:
+          DATE: ${{ inputs.date }}
+          TEST: ${{ inputs.test }}
+        run: |
+          args=()
+          if [ -n "$DATE" ]; then args+=("--date=$DATE"); fi
+          if [ "$TEST" = "true" ]; then args+=("--test" "--force"); fi
+          # リレーの調子が悪いときのために、失敗したら1回だけやり直す
+          npx tsx scripts/screenshot.ts "${args[@]}" || (sleep 30 && npx tsx scripts/screenshot.ts "${args[@]}")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: screenshots/
+          if-no-files-found: ignore
+      - name: Save to repository
+        if: ${{ inputs.test != true }}
+        run: |
+          if [ -z "$(git status --porcelain screenshots/)" ]; then echo "保存する画像はありません"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add screenshots/
+          git commit -m "Daily screenshot"
+          git pull --rebase
+          git push

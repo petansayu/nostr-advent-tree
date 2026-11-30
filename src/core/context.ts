@@ -7,6 +7,8 @@ export interface Ctx {
   test: boolean;
   /** テスト用：「今日の日付」の上書き */
   testDate: string | null;
+  /** スクリーンショット用：この日の終わりの状態を、見るだけで表示する（本番のデータでも使える） */
+  snapshot: string | null;
   dPrefix: string;
   tTag: string;
 }
@@ -16,18 +18,21 @@ export function makeCtx(config: YearConfig, search: string): Ctx {
   const test = p.get('test') === '1';
   const rawDate = p.get('date');
   const testDate = test && rawDate && isDateString(rawDate) ? rawDate : null;
+  const rawSnap = p.get('snapshot');
+  const snapshot = rawSnap && isDateString(rawSnap) ? rawSnap : null;
   return {
     config,
     test,
     testDate,
+    snapshot,
     dPrefix: test ? config.dPrefixTest : config.dPrefix,
     tTag: test ? config.tTagTest : config.tTag,
   };
 }
 
-/** 今日（日本時間）の日付。テスト用の上書きがあればそれ */
+/** 今日（日本時間）の日付。スクリーンショット用・テスト用の上書きがあればそれ */
 export function today(ctx: Ctx, now = nowSec()): string {
-  return ctx.testDate ?? jstDateOf(now);
+  return ctx.snapshot ?? ctx.testDate ?? jstDateOf(now);
 }
 
 export type Phase = 'before' | 'during' | 'after';

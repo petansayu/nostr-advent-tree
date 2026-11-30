@@ -4,3 +4,6 @@ assets/raw/
 *.local
 assets/premade/
 assets/preview/
+
+# ローカルで試し撮りした画像
+screenshots/*-test/

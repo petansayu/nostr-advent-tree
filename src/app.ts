@@ -41,14 +41,16 @@ export function start(config: YearConfig, root: HTMLElement) {
     h('p', {}, '1日1回参加できます'),
     h('p', {}, '段をタップすると飾りのメッセージが見られます'),
   );
+  // スクリーンショット用（?snapshot=YYYY-MM-DD）：ツリーと数だけ。ログイン・ボタン・お知らせ・雪は出さない
+  const snap = !!ctx.snapshot;
   root.append(
     ctx.test ? h('div', { class: 'test-banner' }, `テスト用の設定${ctx.testDate ? `（今日＝${ctx.testDate}）` : ''}。本番のデータとは混ざりません`) : '',
     userBar,
     logo,
     progress,
     h('div', { class: 'tree-wrap' }, tree.canvas),
-    action,
-    help,
+    snap ? '' : action,
+    snap ? '' : help,
   );
 
   // ---- 表示の更新 ----
@@ -96,6 +98,7 @@ export function start(config: YearConfig, root: HTMLElement) {
       return;
     }
     if (phase === 'before') return;
+    if (snap) progress.append(h('div', { class: 'muted' }, `${formatJa(t)} 23:59 の時点`));
     progress.append(h('div', {}, `飾られたオーナメント `, h('strong', {}, String(store.total)), ' 個'));
     const g = growthState(config, store.total, t);
     if (g.next && phase === 'during') progress.append(h('div', { class: 'muted' }, `「${g.next.stage.name}」まであと ${g.next.remaining} 個`));
@@ -203,7 +206,7 @@ export function start(config: YearConfig, root: HTMLElement) {
   const snow = new Snow();
   const renderEffects = () => {
     const t = store.today();
-    if (phaseOf(ctx, t) === 'before') return snow.set(false);
+    if (snap || phaseOf(ctx, t) === 'before') return snow.set(false);
     const { achieved } = growthState(config, store.total, t);
     snow.set(achieved.some((s) => s.id === 'snow'));
     if (store.loaded) announceNewStages(ctx.tTag, achieved, finalStats, shareFinal);
@@ -228,7 +231,7 @@ export function start(config: YearConfig, root: HTMLElement) {
   }, 15000);
 
   // 前回 Nostr Connect でログインしていたら、そのまま続ける
-  if (lastMethod() === 'nip46') {
+  if (!snap && lastMethod() === 'nip46') {
     const s = restoreNip46();
     if (s) store.setSigner(s);
   }
@@ -247,12 +250,17 @@ export function start(config: YearConfig, root: HTMLElement) {
       if (ctx.test && fake > 0) store.addEvents(await makeFakeEvents(store, Math.min(fake, 1000)));
       store.recompute();
       store.emit();
-      requestAnimationFrame(() => requestAnimationFrame(scrollToToday));
+      if (!snap) requestAnimationFrame(() => requestAnimationFrame(scrollToToday));
       // テスト用：?test=1&celebrate=1 で、完成のお祝い画面を何度でも出す
       if (ctx.test && new URLSearchParams(location.search).get('celebrate') === '1') setTimeout(() => celebrate(finalStats(), shareFinal), 300);
     } finally {
       store.loaded = true;
       renderAll();
+    }
+    if (snap) {
+      // 撮る側が待つための印（読み込みが終わってから、画像が描かれるまで少し待つ）
+      setTimeout(() => (document.documentElement.dataset.snapshotReady = '1'), 1500);
+      return;
     }
     subscribeNew(ctx, (e) => store.addEvents([e]));
   })();

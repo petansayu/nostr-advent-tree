@@ -41,6 +41,9 @@ export class Store {
 
   recompute() {
     this.byDate = collectDecorations(this.ctx, this.events.values(), optsFor(this.ctx, nowSec(), this.muted));
+    // スクリーンショット用：その日より後の飾りは数えない（日付が変わってから撮っても、その日の終わりの状態になる）
+    const snap = this.ctx.snapshot;
+    if (snap) for (const d of [...this.byDate.keys()]) if (d > snap) this.byDate.delete(d);
     this.total = totalCount(this.byDate);
   }
 
