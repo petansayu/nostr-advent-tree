@@ -134,14 +134,14 @@ export interface FinalStats {
 }
 
 /** まだ見ていない演出があれば、お知らせを出す（見たかどうかは端末に保存） */
-export function announceNewStages(tTag: string, achieved: GrowthStage[], stats: () => FinalStats) {
+export function announceNewStages(tTag: string, achieved: GrowthStage[], stats: () => FinalStats, onShare?: (st: FinalStats) => void) {
   const seen = loadSeen(tTag);
   const fresh = achieved.filter((s) => IMPLEMENTED.has(s.id) && !seen.has(s.id));
   if (fresh.length === 0) return;
   for (const s of fresh) seen.add(s.id);
   saveSeen(tTag, seen);
   // 星が灯ったら（12/25）、ほかのお知らせの代わりに完成のお祝い画面
-  if (fresh.some((s) => s.id === 'star')) return celebrate(stats());
+  if (fresh.some((s) => s.id === 'star')) return celebrate(stats(), onShare);
   const { close } = overlay(
     h(
       'div',
@@ -170,7 +170,7 @@ interface Spark {
 }
 
 /** 完成のお祝い画面。光る星のまわりに花火が上がる */
-export function celebrate(st: FinalStats) {
+export function celebrate(st: FinalStats, onShare?: (st: FinalStats) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = CW;
   canvas.height = CH;
@@ -251,7 +251,12 @@ export function celebrate(st: FinalStats) {
       canvas,
       h('h2', { class: 'celebrate-title' }, 'メリークリスマス！'),
       ...lines,
-      h('button', { class: 'btn primary', onclick: () => close() }, 'ツリーを見る'),
+      h(
+        'div',
+        { class: 'row celebrate-buttons' },
+        onShare ? h('button', { class: 'btn', onclick: () => onShare(st) }, 'Nostrでシェア') : '',
+        h('button', { class: 'btn primary', onclick: () => close() }, 'ツリーを見る'),
+      ),
     ),
     { className: 'celebrate-panel', onClose: () => (alive = false) },
   );

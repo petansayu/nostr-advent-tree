@@ -13,6 +13,7 @@ import { Store } from './store';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
 import { announceNewStages, celebrate, Snow } from './ui/effects';
+import { openShare } from './ui/share';
 import { openLogin } from './ui/login';
 import { assetUrl } from './ui/sprites';
 import { openTierZoom, spriteImage } from './ui/tierzoom';
@@ -195,6 +196,9 @@ export function start(config: YearConfig, root: HTMLElement) {
     return { total: store.total, people: people.size, myDays };
   };
 
+  /** お祝い画面の「Nostrでシェア」。ログインしていなければ先にログイン */
+  const shareFinal = () => (store.signer ? openShare(store, finalStats()) : openLogin(store));
+
   // 成長演出（目安の数か保証日の早いほう）。初めて出たときはお知らせ
   const snow = new Snow();
   const renderEffects = () => {
@@ -202,7 +206,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     if (phaseOf(ctx, t) === 'before') return snow.set(false);
     const { achieved } = growthState(config, store.total, t);
     snow.set(achieved.some((s) => s.id === 'snow'));
-    if (store.loaded) announceNewStages(ctx.tTag, achieved, finalStats);
+    if (store.loaded) announceNewStages(ctx.tTag, achieved, finalStats, shareFinal);
   };
 
   // ログインしたら自分のプロフィールを取得
@@ -245,7 +249,7 @@ export function start(config: YearConfig, root: HTMLElement) {
       store.emit();
       requestAnimationFrame(() => requestAnimationFrame(scrollToToday));
       // テスト用：?test=1&celebrate=1 で、完成のお祝い画面を何度でも出す
-      if (ctx.test && new URLSearchParams(location.search).get('celebrate') === '1') setTimeout(() => celebrate(finalStats()), 300);
+      if (ctx.test && new URLSearchParams(location.search).get('celebrate') === '1') setTimeout(() => celebrate(finalStats(), shareFinal), 300);
     } finally {
       store.loaded = true;
       renderAll();

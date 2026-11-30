@@ -580,8 +580,13 @@ textarea.text {
   margin-top: 10px;
   color: #ffd9e3;
 }
-.celebrate .btn {
+.celebrate .celebrate-buttons {
+  justify-content: center;
   margin-top: 14px;
+}
+.share textarea {
+  width: 100%;
+  margin: 8px 0;
 }
 .nc-area {
   text-align: center;
