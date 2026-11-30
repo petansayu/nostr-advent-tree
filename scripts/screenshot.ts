@@ -50,7 +50,11 @@ try {
   await page.goto(url.toString(), { waitUntil: 'load', timeout: 60_000 });
   await page.waitForSelector('html[data-snapshot-ready="1"]', { timeout: 120_000 });
   await page.waitForTimeout(1500); // 最後の画像が描かれるまで
-  await page.screenshot({ path: file, fullPage: true });
+  // ツリー（雪原）の下の端までで切る。その下の空いた夜空は写さない
+  const box = await page.locator('.tree-wrap').boundingBox();
+  const width = page.viewportSize()!.width;
+  if (box) await page.screenshot({ path: file, fullPage: true, clip: { x: 0, y: 0, width, height: Math.ceil(box.y + box.height) } });
+  else await page.screenshot({ path: file, fullPage: true });
   const count = await page.locator('.progress strong').first().textContent().catch(() => null);
   console.log(`保存しました: ${file}（飾り ${count ?? '?'} 個）`);
 } finally {
