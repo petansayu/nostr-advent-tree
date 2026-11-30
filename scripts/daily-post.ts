@@ -8,13 +8,16 @@
  *   --date     「今日」を指定（--dry-run のときだけ）
  *   --test     テスト用のタグの飾りで数える（--dry-run のときだけ）
  *
+ *   --article-url=URL  記事のURLを、この実行のときだけ指定（--dry-run のときだけ。文面の確認用）
+ *
  * 秘密鍵は環境変数 NOSTR_NSEC から読む（GitHub の Secrets）。コードや設定には書かない。
+ * 記事のURLは環境変数 ARTICLE_URL から読む（GitHub の Variables）。空なら今までどおりの文面。
  * 秘密鍵の値は、ログにもエラーにも出さない。
  */
 import type { Event } from 'nostr-tools/core';
 import { decode } from 'nostr-tools/nip19';
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure';
-import { buildPost, POST_TAG, postKey, slotForHour, type Slot } from '../src/bot/posts';
+import { buildPost, normalizeArticleUrl, POST_TAG, postKey, slotForHour, type Slot } from '../src/bot/posts';
 import config from '../src/config/2026';
 import { makeCtx, phaseOf } from '../src/core/context';
 import { addDays, isDateString, jstDateOf, jstMidnight, nowSec } from '../src/core/date';
@@ -76,7 +79,8 @@ async function main() {
   const dryRun = arg('dry-run') === 'true';
   const dateArg = arg('date');
   const test = arg('test') === 'true';
-  if ((dateArg || test) && !dryRun) fail('--date と --test は --dry-run と一緒のときだけ使えます');
+  const articleArg = arg('article-url');
+  if ((dateArg || test || articleArg) && !dryRun) fail('--date・--test・--article-url は --dry-run と一緒のときだけ使えます');
   if (dateArg && !isDateString(dateArg)) fail('--date は YYYY-MM-DD で指定してください');
 
   const now = nowSec();
@@ -127,7 +131,13 @@ async function main() {
   );
   console.log(`有効な飾り ${total}個（24時間前 ${totalDayAgo}個）/ 取得したイベント ${events.length}件 / ミュート ${muted.size}件`);
 
-  const content = buildPost({ config, date, slot, total, totalDayAgo }, addDays(date, -1));
+  // 記事のURL（12/24・12/25 だけ文面に入る）。形がおかしいときは入れずに、今までどおりの文面で投稿する
+  const rawArticle = articleArg && articleArg !== 'true' ? articleArg : process.env.ARTICLE_URL;
+  const articleUrl = normalizeArticleUrl(rawArticle);
+  if ((rawArticle ?? '').trim() && !articleUrl) console.warn('注意: ARTICLE_URL の形が正しくないので、記事のリンクは入れません（https:// で始まるURLを1つだけ）');
+  console.log(`記事のURL: ${articleUrl ?? '（なし）'}`);
+
+  const content = buildPost({ config, date, slot, total, totalDayAgo, articleUrl }, addDays(date, -1));
   console.log('---- 文面 ----');
   console.log(content);
   console.log('--------------');

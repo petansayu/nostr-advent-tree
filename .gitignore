@@ -7,3 +7,6 @@ assets/preview/
 
 # ローカルで試し撮りした画像
 screenshots/*-test/
+
+# 記事用の集計（npm run stats の出力）
+stats/

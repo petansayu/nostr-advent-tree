@@ -1,0 +1,39 @@
+name: Stats (記事用の日ごとの数字)
+
+# 読むだけ。何も投稿しない。GitHub の Actions → Stats → Run workflow で動かす。
+# 結果は「stats」→「Stats」の中に表が出て、CSV は下の Artifacts の「stats」からダウンロードできる。
+# ※ GitHub からは yabu.me にしかつながらないので、サイト（3つのリレー）と数が少し違うことがある。
+on:
+  workflow_dispatch:
+    inputs:
+      until:
+        description: 'この日まで数える YYYY-MM-DD（空なら今日まで）'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Stats
+        env:
+          UNTIL: ${{ inputs.until }}
+        run: |
+          args=()
+          if [ -n "$UNTIL" ]; then args+=("--until=$UNTIL"); fi
+          npx tsx scripts/stats.ts "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stats
+          path: stats/
+          if-no-files-found: ignore

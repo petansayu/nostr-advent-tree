@@ -255,3 +255,27 @@ describe('ミュート（人ごと・飾りごと）', () => {
   });
 });
 const ctx0 = makeCtx(config, '');
+
+describe('記事用の集計', () => {
+  it('日ごとの数・累計・人数・レア／限定と、毎日参加した人', async () => {
+    const { computeStats } = await import('../src/core/stats');
+    const orn = (r: 'normal' | 'rare' | 'limited') => ({ id: r, name: r, rarity: r }) as never;
+    const dec = (pubkey: string, date: string, r: 'normal' | 'rare' | 'limited' = 'normal') => ({ pubkey, date, ornament: orn(r) }) as never;
+    const byDate = new Map([
+      ['2026-12-01', [dec('a', '2026-12-01'), dec('b', '2026-12-01', 'rare')]],
+      ['2026-12-02', [dec('a', '2026-12-02', 'limited')]],
+      ['2026-12-03', [dec('a', '2026-12-03'), dec('c', '2026-12-03', 'rare')]],
+      ['2026-12-04', [dec('d', '2026-12-04')]],
+    ]);
+    const s = computeStats(config, byDate, '2026-12-03');
+    expect(s.days.map((d) => [d.decorations, d.cumulative, d.people, d.rare, d.limited])).toEqual([
+      [2, 2, 2, 1, 0],
+      [1, 3, 1, 0, 1],
+      [2, 5, 2, 1, 0],
+    ]);
+    expect(s.totalPeople).toBe(3);
+    expect(s.everyDay).toBe(1);
+    expect(computeStats(config, byDate, '2026-11-30').days.length).toBe(0);
+    expect(computeStats(config, byDate, '2027-01-10').days.length).toBe(25);
+  });
+});

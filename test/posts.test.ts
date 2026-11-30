@@ -43,3 +43,25 @@ describe('daily posts', () => {
     expect(post('2026-12-25', 'evening', 321, 300, '2026-12-24')).toContain('星が灯りました。ご参加ありがとう！\nツリーには321個');
   });
 });
+
+describe('記事のリンク（ARTICLE_URL）', () => {
+  const url = 'https://example.com/advent/2026/24';
+  const withUrl = (date: string, slot: 'morning' | 'noon' | 'evening', u: string | null) =>
+    buildPost({ config, date, slot, total: 400, totalDayAgo: 390, articleUrl: u }, '2026-12-23');
+  it('12/24・12/25 は朝・昼・晩とも最後に1行足す', () => {
+    for (const d of ['2026-12-24', '2026-12-25'])
+      for (const s of ['morning', 'noon', 'evening'] as const)
+        expect(withUrl(d, s, url).endsWith(`\nNostr Advent Calendar 2026 にこの企画の記事を書きました → ${url}`)).toBe(true);
+  });
+  it('12/23 以前には足さない', () => {
+    expect(withUrl('2026-12-23', 'noon', url)).not.toContain('Advent Calendar');
+  });
+  it('空や形がおかしいときは今までどおり', () => {
+    const plain = withUrl('2026-12-24', 'noon', null);
+    for (const bad of ['', '   ', 'http://example.com', 'example.com', 'https://a.com https://b.com', 'javascript:alert(1)'])
+      expect(withUrl('2026-12-24', 'noon', bad)).toBe(plain);
+  });
+  it('前後の空白は取る', () => {
+    expect(withUrl('2026-12-25', 'evening', `  ${url}\n`)).toContain(`→ ${url}`);
+  });
+});

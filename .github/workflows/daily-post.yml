@@ -23,6 +23,10 @@ on:
         description: '「今日」の日付 YYYY-MM-DD（文面の確認のときだけ。空なら今日）'
         type: string
         default: ''
+      article_url:
+        description: '記事のURLを試しに入れる（文面の確認のときだけ。空なら Variables の ARTICLE_URL）'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -48,9 +52,13 @@ jobs:
           SLOT: ${{ inputs.slot }}
           DRY_RUN: ${{ inputs.dry_run }}
           DATE: ${{ inputs.date }}
+          # 記事のURL（Settings → Secrets and variables → Actions → Variables の ARTICLE_URL）。12/24・12/25 の投稿の最後に1行足す
+          ARTICLE_URL: ${{ vars.ARTICLE_URL }}
+          ARTICLE_URL_TRY: ${{ inputs.article_url }}
         run: |
           args=()
           if [ -n "$SLOT" ] && [ "$SLOT" != "auto" ]; then args+=("--slot=$SLOT"); fi
           if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
           if [ -n "$DATE" ]; then args+=("--date=$DATE"); fi
+          if [ -n "$ARTICLE_URL_TRY" ]; then args+=("--article-url=$ARTICLE_URL_TRY"); fi
           npx tsx scripts/daily-post.ts "${args[@]}"

@@ -1,5 +1,5 @@
 import type { GrowthStage, YearConfig } from '../config/types';
-import { daysBetween } from '../core/date';
+import { addDays, daysBetween } from '../core/date';
 import { growthState, isAchieved } from '../core/growth';
 
 /**
@@ -16,6 +16,30 @@ export interface PostInput {
   total: number;
   /** 24時間前の有効な飾りの数（その間に出た演出を見つけるため） */
   totalDayAgo: number;
+  /** アドベントカレンダーの記事のURL（GitHub の Variables の ARTICLE_URL）。空なら足さない */
+  articleUrl?: string | null;
+}
+
+/** 記事のリンクを足す日数（最終日とその前の日。2026年なら 12/24・12/25） */
+export const ARTICLE_DAYS = 2;
+
+/** ARTICLE_URL の値を確かめる。https:// で始まる1つのURLだけ受け付け、それ以外は null（今までどおりの文面） */
+export function normalizeArticleUrl(raw: string | undefined | null): string | null {
+  const v = (raw ?? '').trim();
+  if (!v || /\s/.test(v)) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 記事のリンクの行（入れる日でなければ null） */
+export function articleLine(config: YearConfig, date: string, articleUrl: string | null | undefined): string | null {
+  const url = normalizeArticleUrl(articleUrl);
+  if (!url || date > config.endDate || date < addDays(config.endDate, -(ARTICLE_DAYS - 1))) return null;
+  return `Nostr Advent Calendar ${config.year} にこの企画の記事を書きました → ${url}`;
 }
 
 /** 日本時間の時刻から、どの時間帯の投稿かを決める（Actions の遅れを見込んで幅をとる） */
@@ -33,6 +57,12 @@ export function newStages(config: YearConfig, date: string, total: number, total
 }
 
 export function buildPost(input: PostInput, yesterday: string): string {
+  const body = buildBody(input, yesterday);
+  const line = articleLine(input.config, input.date, input.articleUrl);
+  return line ? `${body}\n${line}` : body;
+}
+
+function buildBody(input: PostInput, yesterday: string): string {
   const { config, date, slot, total } = input;
   const day = daysBetween(config.startDate, date) + 1;
   const last = date === config.endDate;
