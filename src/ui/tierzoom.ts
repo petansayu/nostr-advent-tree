@@ -6,6 +6,7 @@ import type { Decoration } from '../core/validate';
 import { cachedProfile, fetchProfiles } from '../nostr/profiles';
 import type { Store } from '../store';
 import { h, overlay, shortNpub } from './dom';
+import { muteButtons } from './mute';
 import { onSpritesChanged, sprite } from './sprites';
 import { drawDynamic, drawTreeImage, W } from './tree';
 import { currentGeometry, tierInfo, toTierDraw } from './treeview';
@@ -143,6 +144,7 @@ export function openDetail(store: Store, d: Decoration) {
     h('div', { class: 'author' }, icon, h('div', {}, name, h('div', { class: 'npub' }, shortNpub(npub)))),
     h('p', { class: 'message' }, d.message || '（メッセージなし）'),
     h('a', { class: 'btn small', href: `https://njump.me/${npub}`, target: '_blank', rel: 'noopener noreferrer' }, 'プロフィールを見る'),
+    muteButtons(store, d),
   );
   overlay(body);
 }

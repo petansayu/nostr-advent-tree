@@ -4,6 +4,7 @@ import type { Ornament } from '../config/types';
 import type { Ctx } from './context';
 import { isDateString, jstDateOf } from './date';
 import { drawOrnament } from './gacha';
+import { decorationAddr } from './mutes';
 import { truncateChars } from './text';
 
 export interface Decoration {
@@ -57,8 +58,8 @@ export function checkEvent(ctx: Ctx, e: Event, opts: ValidateOpts): Decoration |
   // 5. ガチャの結果と一致
   const ornament = drawOrnament(config, e.pubkey, date);
   if (tagValue(e, 'ornament') !== ornament.id) return 'ornament';
-  // 6. ミュート
-  if (opts.muted.has(e.pubkey)) return 'muted';
+  // 6. ミュート（その人ごと、またはその人のその日の飾りだけ）
+  if (opts.muted.has(e.pubkey) || opts.muted.has(decorationAddr(e.kind, e.pubkey, d))) return 'muted';
   return {
     event: e,
     pubkey: e.pubkey,

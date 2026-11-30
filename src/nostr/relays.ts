@@ -2,6 +2,7 @@ import type { Event } from 'nostr-tools/core';
 import { SimplePool } from 'nostr-tools/pool';
 import type { Ctx } from '../core/context';
 import { nowSec } from '../core/date';
+import { latestMuteList, mutesFromList } from '../core/mutes';
 
 export const pool = new SimplePool();
 
@@ -53,13 +54,12 @@ export function subscribeNew(ctx: Ctx, onEvent: (e: Event) => void) {
   );
 }
 
-/** 企画用アカウントのミュートリスト（kind 10000）の公開鍵 */
+/** 企画用アカウントのミュート（公開の部分の p と、この企画の飾りの a）。中身は core/mutes.ts */
 export async function fetchMuted(ctx: Ctx, organizerHex: string | null): Promise<Set<string>> {
   if (!organizerHex) return new Set();
   const evs = await pool.querySync(ctx.config.relays, { kinds: [10000], authors: [organizerHex] }, { maxWait: 6000 });
   // リレーが条件を無視して他人のリストを返しても使わないよう、作者を確かめる（署名はプールが確かめる）
-  const latest = evs.filter((e) => e.pubkey === organizerHex && e.kind === 10000).sort((a, b) => b.created_at - a.created_at)[0];
-  return new Set(latest ? latest.tags.filter((t) => t[0] === 'p' && /^[0-9a-f]{64}$/.test(t[1] ?? '')).map((t) => t[1]) : []);
+  return mutesFromList(latestMuteList(evs, organizerHex), ctx.config.kind);
 }
 
 export interface PublishResult {

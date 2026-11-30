@@ -390,6 +390,36 @@ textarea.text {
   line-height: 1.6;
 }
 
+.organizer-tools {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--muted);
+}
+.organizer-tools h3 {
+  font-size: 13px;
+  color: var(--muted);
+}
+.mute-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.mute-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e6d8bf;
+  word-break: break-word;
+}
+.confirm p {
+  margin: 6px 0;
+}
+.confirm .row {
+  margin-top: 14px;
+}
+
 /* ---- 段の拡大表示 ---- */
 .zoom-scroll {
   overflow-x: auto;

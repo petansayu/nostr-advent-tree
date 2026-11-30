@@ -125,7 +125,7 @@ async function main() {
       optsFor(ctx, dayAgo, muted),
     ),
   );
-  console.log(`有効な飾り ${total}個（24時間前 ${totalDayAgo}個）/ 取得したイベント ${events.length}件 / ミュート ${muted.size}人`);
+  console.log(`有効な飾り ${total}個（24時間前 ${totalDayAgo}個）/ 取得したイベント ${events.length}件 / ミュート ${muted.size}件`);
 
   const content = buildPost({ config, date, slot, total, totalDayAgo }, addDays(date, -1));
   console.log('---- 文面 ----');

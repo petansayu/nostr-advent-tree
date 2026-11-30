@@ -210,3 +210,48 @@ describe('スクリーンショット用の表示（?snapshot=）', () => {
     }
   });
 });
+
+describe('ミュート（人ごと・飾りごと）', () => {
+  it('飾りごとのミュートは、その人のその日の飾りだけ消す', async () => {
+    const { decorationAddr, mutesFromList } = await import('../src/core/mutes');
+    const sk = generateSecretKey();
+    const pk = getPublicKey(sk);
+    const orgSk = generateSecretKey();
+    const mk = (date: string, content = '') =>
+      finalizeEvent(
+        { kind: config.kind, created_at: jstMidnight(date) + 3600, content, tags: [['d', `${config.dPrefix}:${date}`], ['ornament', drawOrnament(config, pk, date).id]] },
+        sk,
+      );
+    const list = finalizeEvent(
+      {
+        kind: 10000,
+        created_at: 1,
+        content: '',
+        tags: [
+          ['a', decorationAddr(config.kind, pk, `${config.dPrefix}:2026-12-10`)],
+          ['a', `30023:${pk}:other`],
+          ['t', 'word'],
+        ],
+      },
+      orgSk,
+    );
+    const muted = mutesFromList(list, config.kind);
+    expect(muted.size).toBe(1);
+    const opts = optsFor(ctx0, jstMidnight('2026-12-26'), muted);
+    expect(checkEvent(ctx0, mk('2026-12-10', 'edited'), opts)).toBe('muted');
+    expect(typeof checkEvent(ctx0, mk('2026-12-11'), opts)).toBe('object');
+  });
+  it('kind 10000 は企画用アカウントのときだけ署名する', async () => {
+    const { secretKeySigner, signGuarded, setOrganizer, setAllowedKinds } = await import('../src/nostr/signer');
+    setAllowedKinds([config.kind, 1]);
+    const org = generateSecretKey();
+    const other = generateSecretKey();
+    setOrganizer(getPublicKey(org));
+    const t = { kind: 10000, created_at: 1, content: '', tags: [] };
+    await expect(signGuarded(secretKeySigner(other), t)).rejects.toThrow();
+    expect((await signGuarded(secretKeySigner(org), t)).kind).toBe(10000);
+    await expect(signGuarded(secretKeySigner(org), { ...t, kind: 3 })).rejects.toThrow();
+    setOrganizer(null);
+  });
+});
+const ctx0 = makeCtx(config, '');

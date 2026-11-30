@@ -18,9 +18,21 @@ export function setAllowedKinds(kinds: number[]) {
   allowedKinds = [...kinds];
 }
 
+/**
+ * 例外：企画用アカウントでログインしているときだけ、ミュートリスト（kind 10000）にも署名する
+ * （サイト上で荒らしを消すため。ぺぇさん決定）。ほかの人のときは、いままでどおり署名しない。
+ */
+export const MUTE_LIST_KIND = 10000;
+let organizerPubkey: string | null = null;
+export function setOrganizer(hex: string | null) {
+  organizerPubkey = hex;
+}
+export const isOrganizer = (signer: Signer | null) => !!signer && !!organizerPubkey && signer.pubkey === organizerPubkey;
+
 /** 署名は必ずこの関数を通す */
 export async function signGuarded(signer: Signer, t: EventTemplate): Promise<Event> {
-  if (!allowedKinds.includes(t.kind)) throw new Error('この種類のイベントには署名しません');
+  const ok = allowedKinds.includes(t.kind) || (t.kind === MUTE_LIST_KIND && isOrganizer(signer));
+  if (!ok) throw new Error('この種類のイベントには署名しません');
   const e = await signer.sign(t);
   if (e.pubkey !== signer.pubkey || e.kind !== t.kind || !verifyEvent(e)) throw new Error('署名が正しくありません');
   return e;

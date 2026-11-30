@@ -8,7 +8,8 @@ import { clearLogin, lastMethod } from './nostr/keystore';
 import { restoreNip46 } from './nostr/nip46';
 import { cachedProfile, fetchProfiles } from './nostr/profiles';
 import { fetchAllEvents, fetchMuted, subscribeNew } from './nostr/relays';
-import { setAllowedKinds } from './nostr/signer';
+import { isOrganizer, setAllowedKinds, setOrganizer } from './nostr/signer';
+import { openMuteList } from './ui/mute';
 import { Store } from './store';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
@@ -23,6 +24,7 @@ export function start(config: YearConfig, root: HTMLElement) {
   const ctx = makeCtx(config, location.search);
   setAllowedKinds([config.kind, 1]);
   const store = new Store(ctx);
+  setOrganizer(store.organizerHex);
 
   // ---- 骨組み ----
   const logoImg = h('img', { class: 'logo-img', alt: config.title, src: assetUrl('logo.png') });
@@ -69,6 +71,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     userBar.append(
       icon,
       h('span', { class: 'user-name' }, p?.name || `${npub.slice(0, 12)}…`),
+      isOrganizer(s) ? h('button', { class: 'link', onclick: () => openMuteList(store) }, 'ミュートの一覧') : '',
       h(
         'button',
         {

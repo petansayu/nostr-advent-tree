@@ -26,6 +26,7 @@ export function clear(el: Element) {
 }
 
 const stack: HTMLElement[] = [];
+const closers = new Map<HTMLElement, () => void>();
 
 /** 画面の上に重ねる層。閉じる関数を返す */
 export function overlay(content: HTMLElement, opts: { onClose?: () => void; closable?: boolean; className?: string } = {}) {
@@ -36,6 +37,7 @@ export function overlay(content: HTMLElement, opts: { onClose?: () => void; clos
     closed = true;
     root.remove();
     stack.splice(stack.indexOf(root), 1);
+    closers.delete(root);
     document.removeEventListener('keydown', onKey);
     opts.onClose?.();
   };
@@ -57,7 +59,13 @@ export function overlay(content: HTMLElement, opts: { onClose?: () => void; clos
   document.addEventListener('keydown', onKey);
   document.body.append(root);
   stack.push(root);
+  closers.set(root, close);
   return { close, panel };
+}
+
+/** 重ねた層をすべて閉じる（ミュートしたあと、古い表示を残さないため） */
+export function closeAllOverlays() {
+  for (const el of [...stack].reverse()) closers.get(el)?.();
 }
 
 export function shortNpub(npub: string): string {
