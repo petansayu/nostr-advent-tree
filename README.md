@@ -31,6 +31,12 @@ node scripts/check-relays.mjs [tタグ]   # 各リレーに保存されている
 - 手元で文面を見る：`npm run post -- --dry-run --date=2026-12-10 --slot=noon`
 - 同じ日・同じ時間帯の投稿がもうあれば、何もしない
 - 失敗すると GitHub からメールが届くので、そのときは手動で投稿する
+- **記事のリンク**：Settings → Secrets and variables → Actions → Variables に `ARTICLE_URL` を作ると、12/24・12/25 の投稿の最後に「Nostr Advent Calendar 2026 にこの企画の記事を書きました → （URL）」が入る。空なら今までどおり。手元で試す：`npm run post -- --dry-run --date=2026-12-24 --slot=noon --article-url=https://...`
+
+## 記事用の集計
+
+`npm run stats`（この日までなら `-- --until=2026-12-23`）で、サイトと同じ判定で数えて `stats/2026-daily.csv`（日付・飾りの数・累計・参加人数・レア・限定）と `stats/2026-summary.csv`（飾りの合計・期間全体の参加人数・毎日参加した人）を出す。読むだけで何度でも実行できる。
+GitHub の Actions → Stats → Run workflow でも動き、CSV は Artifacts からダウンロードできる（GitHub からは yabu.me だけを読むので、数が少し違うことがある）。
 
 ## 毎日のスクリーンショット
 
