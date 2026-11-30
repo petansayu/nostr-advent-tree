@@ -36,7 +36,7 @@ export function openTierZoom(store: Store, index: number, focusPubkey?: string) 
   const band = geo.bands[index];
   const info = tierInfo(store, geo, index);
   const lights = growthState(store.ctx.config, store.total, store.today()).achieved.some((s) => s.id === 'lights');
-  const state = { geo, tiers: [toTierDraw(store, info)], starLit: false, lights, presents: false }; // 拡大表示は帯のまわりだけなので、根元のプレゼントは描かない
+  const state = { geo, tiers: [toTierDraw(store, info)], starLit: false, lights, presents: false, snowman: false }; // 拡大表示は帯のまわりだけなので、根元のプレゼント・雪だるまは描かない
   const xs = band.slots.map((p) => p.x);
   const cropX = Math.max(0, Math.floor(Math.min(band.left, ...xs) - PAD));
   const CW = Math.min(W - cropX, Math.ceil(Math.max(band.right, ...xs) + PAD) - cropX);

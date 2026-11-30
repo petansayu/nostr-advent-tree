@@ -322,21 +322,33 @@ function drawTrunkPotGround(g: CanvasRenderingContext2D, geo: Geometry) {
   g.drawImage(trunk, 0, POT_FROM, 72, TRUNK_POT_H - POT_FROM, x, geo.trunkTop + POT_FROM, 72, TRUNK_POT_H - POT_FROM);
 }
 
-// プレゼントの山（presents.png は 48×32、下の端に雪が付いている）。
-// 木と同じ2倍で描く（1倍だと箱が小さすぎて何かわからないため）。鉢の右どなりの雪の上に、鉢に少し重ねて置く
-const PRESENTS_SCALE = 2;
-const POT_RIGHT = 65; // trunk-pot.png の鉢の右端の列
-const PRESENTS_OVER_POT = 14; // 鉢の右端に何ドット重ねるか
-const PRESENTS_SINK = 4; // 鉢の底より何ドット下まで（雪に少し埋まって見えるように）
+// 根元の飾り（プレゼント・雪だるま）。どちらも木と同じ2倍で描く（1倍だと小さすぎて何かわからないため）。
+// 下の端を鉢の底より少し下にして、雪に少し埋まって見えるようにする
+const BASE_SCALE = 2;
+const BASE_SINK = 4;
+const POT_LEFT = 6; // trunk-pot.png の鉢の左端の列
+const POT_RIGHT = 65; // 右端の列
+// プレゼントの山（presents.png は 48×32）：鉢の右どなりに、鉢に少し重ねる
+const PRESENTS_OVER_POT = 14;
+// 雪だるま（snowman.png は 32×40）：鉢の左どなりに、鉢から少し離す
+const SNOWMAN_GAP = 4;
 
-function drawPresents(g: CanvasRenderingContext2D, geo: Geometry) {
-  const img = asset('presents.png');
+function baseImage(g: CanvasRenderingContext2D, geo: Geometry, name: string, place: (w: number) => number) {
+  const img = asset(name);
   if (!img) return;
-  const w = img.naturalWidth * PRESENTS_SCALE,
-    hh = img.naturalHeight * PRESENTS_SCALE;
+  const w = img.naturalWidth * BASE_SCALE,
+    hh = img.naturalHeight * BASE_SCALE;
   const potBottom = geo.trunkTop + TRUNK_POT_H;
   g.imageSmoothingEnabled = false;
-  g.drawImage(img, CX - 36 + POT_RIGHT + 1 - PRESENTS_OVER_POT, potBottom + PRESENTS_SINK - hh, w, hh);
+  g.drawImage(img, place(w), potBottom + BASE_SINK - hh, w, hh);
+}
+
+function drawPresents(g: CanvasRenderingContext2D, geo: Geometry) {
+  baseImage(g, geo, 'presents.png', () => CX - 36 + POT_RIGHT + 1 - PRESENTS_OVER_POT);
+}
+
+function drawSnowman(g: CanvasRenderingContext2D, geo: Geometry) {
+  baseImage(g, geo, 'snowman.png', (w) => CX - 36 + POT_LEFT - SNOWMAN_GAP - w);
 }
 
 function hashFrac(s: string, k: number) {
@@ -391,6 +403,8 @@ export interface TreeState {
   lights: boolean;
   /** プレゼントが出ているか */
   presents: boolean;
+  /** 雪だるまが出ているか */
+  snowman: boolean;
 }
 
 /** 木・札・幹など、動かない部分 */
@@ -400,6 +414,7 @@ export function drawStatic(g: CanvasRenderingContext2D, s: TreeState) {
   drawTrunkPotGround(g, geo);
   drawTreeImage(g, geo);
   if (s.presents) drawPresents(g, geo);
+  if (s.snowman) drawSnowman(g, geo);
   // 日付の札（飾りきれなかった数も「12/3 +5」のように同じ札に）。
   // 下の帯は細いので、重なるときは上へずらす
   let lastY = Infinity;

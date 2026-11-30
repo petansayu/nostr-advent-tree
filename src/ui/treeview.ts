@@ -81,7 +81,7 @@ export class TreeView {
     const t = this.store.today();
     const achieved = growthState(this.store.ctx.config, this.store.total, t).achieved;
     const has = (id: string) => achieved.some((s) => s.id === id);
-    this.state = { geo, tiers, starLit: t >= this.store.ctx.config.endDate, lights: has('lights'), presents: has('presents') };
+    this.state = { geo, tiers, starLit: t >= this.store.ctx.config.endDate, lights: has('lights'), presents: has('presents'), snowman: has('snowman') };
     for (const c of [this.canvas, this.staticLayer]) {
       c.width = W;
       c.height = geo.height;
