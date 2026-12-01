@@ -690,8 +690,8 @@ textarea.text {
   font-weight: bold;
 }
 .att-medal {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 22px;
   image-rendering: pixelated;
   flex: none;
 }

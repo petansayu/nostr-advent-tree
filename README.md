@@ -84,6 +84,6 @@ npm run assets -- --method=area     # 色を平均してから縮小
 - 記事用：`npm run stats`（または Actions の「Stats」）で `stats/2026-attendance.csv`（参加したすべての人の枠・名前・npub・参加日数・最長の連続日数）も出る。期間全体の CSV に枠ごとの人数も入る。
 - 記事用の画像：`npm run results-image`（Stats でも撮る）で `stats/2026-results.png`。12/26 以降に撮れる。
 - 皆勤賞のお祝いの投稿と Nostr のバッジ（NIP-58）：12/26 以降に Actions の「Awards」から手動で出す。初めは「送らずに中身だけ確かめる」。
-- メダル・バッジの絵は仮（`npx tsx scripts/make-medal.ts` で作ったもの）。`public/2026/assets/medal.png`（16×16）、`public/2026/badge-perfect.png`（1024×1024）、`public/2026/badge-perfect-256.png`（256×256）を同じ名前で置き換えればよい。
+- メダル・バッジの絵は ChatGPT 製（`assets/raw/awards/` の medal.webp・badge.webp）。`npx tsx scripts/convert-awards.ts` で、`public/2026/assets/medal.png`（マスを1ドットに戻した 17×22）、`public/2026/badge-perfect.png`（1024×1024）、`public/2026/badge-perfect-256.png`（256×256）を作る。
 - テスト：`?test=1&date=2026-12-26&regulars=12&results=1`（何日も来る仮の人を作って、お祝い画面を出す）。
 

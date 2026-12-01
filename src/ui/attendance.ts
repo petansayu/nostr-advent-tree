@@ -24,7 +24,7 @@ function person(p: Attendee, perfect: boolean, me: string | undefined): HTMLElem
   return h(
     'li',
     { class: p.pubkey === me ? 'att-me' : undefined },
-    perfect ? h('img', { class: 'att-medal', src: assetUrl('medal.png'), alt: '', width: 16, height: 16 }) : '',
+    perfect ? h('img', { class: 'att-medal', src: assetUrl('medal.png'), alt: '', width: 17, height: 22 }) : '',
     name,
     perfect ? '' : h('span', { class: 'att-days' }, `（${p.days}日・最長 ${p.longestStreak}日連続）`),
   );
