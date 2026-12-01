@@ -1,0 +1,33 @@
+/**
+ * リレーに「書き込めるか」を確かめる（GitHub から投稿できないときの原因調べ用）。
+ *
+ *   npx tsx scripts/probe-relays.ts
+ *
+ * その場で作った使い捨ての鍵で、保存されない種類のイベント（エフェメラル、kind 20001）を送り、
+ * 各リレーの返事（受け付けたか・断った理由）を表示する。企画用アカウントの鍵は使わない。
+ */
+import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
+import config from '../src/config/2026';
+import WebSocket from 'ws';
+
+(globalThis as unknown as { WebSocket: unknown }).WebSocket = WebSocket;
+const { pool } = await import('../src/nostr/relays');
+
+const ev = finalizeEvent({ kind: 20001, created_at: Math.floor(Date.now() / 1000), content: 'relay write probe', tags: [] }, generateSecretKey());
+for (const url of config.relays) {
+  try {
+    await pool.ensureRelay(url, { connectionTimeout: 8000 });
+  } catch (e) {
+    console.log(`${url}: 接続できません（${e instanceof Error ? e.message : String(e)}）`);
+    continue;
+  }
+  try {
+    const r = await Promise.any(pool.publish([url], ev));
+    console.log(`${url}: 書き込みOK（${r || '返事なし'}）`);
+  } catch (e) {
+    const reasons = e instanceof AggregateError ? e.errors.map((x) => (x instanceof Error ? x.message : String(x))) : [String(e)];
+    console.log(`${url}: 断られました（${reasons.join(' / ')}）`);
+  }
+}
+pool.destroy();
+process.exit(0);

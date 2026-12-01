@@ -1,0 +1,21 @@
+name: Probe relays (リレーに書き込めるか確かめる)
+
+# 使い捨ての鍵で、保存されないイベントを送るだけ。企画用アカウントの鍵は使わない。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/probe-relays.ts
