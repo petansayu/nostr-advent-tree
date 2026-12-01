@@ -7,6 +7,7 @@
  * 各リレーの返事（受け付けたか・断った理由）を表示する。企画用アカウントの鍵は使わない。
  */
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
+import { postRelays } from '../src/bot/posts';
 import config from '../src/config/2026';
 import WebSocket from 'ws';
 
@@ -14,7 +15,7 @@ import WebSocket from 'ws';
 const { pool } = await import('../src/nostr/relays');
 
 const ev = finalizeEvent({ kind: 20001, created_at: Math.floor(Date.now() / 1000), content: 'relay write probe', tags: [] }, generateSecretKey());
-for (const url of config.relays) {
+for (const url of postRelays(config)) {
   try {
     await pool.ensureRelay(url, { connectionTimeout: 8000 });
   } catch (e) {

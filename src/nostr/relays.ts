@@ -71,6 +71,9 @@ export async function publish(relays: string[], event: Event): Promise<PublishRe
   const results = await Promise.allSettled(pool.publish(relays, event, { maxWait: 10000 }));
   const ok: string[] = [];
   const failed: string[] = [];
-  results.forEach((r, i) => (r.status === 'fulfilled' ? ok : failed).push(relays[i]));
+  // 断られた理由もログに出せるよう、「URL（理由）」の形で残す
+  results.forEach((r, i) =>
+    r.status === 'fulfilled' ? ok.push(relays[i]) : failed.push(`${relays[i]}（${r.reason instanceof Error ? r.reason.message : String(r.reason)}）`),
+  );
   return { ok, failed };
 }

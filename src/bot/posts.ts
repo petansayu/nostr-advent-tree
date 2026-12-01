@@ -102,6 +102,13 @@ function buildBody(input: PostInput, yesterday: string): string {
   return ['今日のガチャは23:59まで。まだの人は忘れずに！', tail].join('\n');
 }
 
+/**
+ * お知らせを送るリレー。サイトのリレーに加えて、GitHub からも届く海外の大きなリレーにも送る。
+ * （やぶみは GitHub が使うネットワークによっては書き込みを断り、ほかの2つは GitHub からつながらないため）
+ * 飾りを読むのは、今までどおりサイトのリレーだけ。
+ */
+export const postRelays = (config: YearConfig) => [...config.relays, 'wss://nos.lol', 'wss://relay.damus.io'];
+
 /** 同じ時間帯に2回投稿しないための印（kind 1 のタグ） */
 export const POST_TAG = 'advent-tree-post';
 export const postKey = (date: string, slot: Slot) => `${date}:${slot}`;

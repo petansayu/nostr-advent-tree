@@ -17,7 +17,7 @@
 import type { Event } from 'nostr-tools/core';
 import { decode } from 'nostr-tools/nip19';
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure';
-import { buildPost, normalizeArticleUrl, POST_TAG, postKey, slotForHour, type Slot } from '../src/bot/posts';
+import { buildPost, normalizeArticleUrl, postRelays, POST_TAG, postKey, slotForHour, type Slot } from '../src/bot/posts';
 import config from '../src/config/2026';
 import { makeCtx, phaseOf } from '../src/core/context';
 import { addDays, isDateString, jstDateOf, jstMidnight, nowSec } from '../src/core/date';
@@ -28,10 +28,11 @@ import WebSocket from 'ws';
 // リレーのプールは読み込んだ時点の WebSocket を使うので、先に差し替えてから読み込む。
 (globalThis as unknown as { WebSocket: unknown }).WebSocket = WebSocket;
 const { fetchAllEvents, fetchMuted, pool, publish } = await import('../src/nostr/relays');
+const POST_RELAYS = postRelays(config);
 
 /** 各リレーにつながるか（ログ用） */
 async function checkRelays() {
-  for (const url of config.relays) {
+  for (const url of POST_RELAYS) {
     try {
       await pool.ensureRelay(url, { connectionTimeout: 8000 });
       console.log(`リレー ${url}: 接続OK`);
@@ -110,7 +111,7 @@ async function main() {
   // 同じ時間帯に2回投稿しない
   const key = postKey(date, slot);
   if (organizer && !dryRun) {
-    const mine = await pool.querySync(config.relays, { kinds: [1], authors: [organizer], since: jstMidnight(date) - 3600 }, { maxWait: 8000 });
+    const mine = await pool.querySync(POST_RELAYS, { kinds: [1], authors: [organizer], since: jstMidnight(date) - 3600 }, { maxWait: 8000 });
     if (mine.some((e) => e.tags.some((t) => t[0] === POST_TAG && t[1] === key))) {
       console.log(`${key} はもう投稿済みなので、何もしません`);
       return;
@@ -147,10 +148,10 @@ async function main() {
     { kind: 1, created_at: nowSec(), content, tags: [['t', config.tTag], [POST_TAG, key]] },
     sk!,
   );
-  const res = await publish(config.relays, ev);
+  const res = await publish(POST_RELAYS, ev);
   console.log(`送信できたリレー: ${res.ok.join(', ') || 'なし'}`);
-  if (res.failed.length) console.log(`送信できなかったリレー: ${res.failed.join(', ')}`);
-  if (res.ok.length === 0) fail('どのリレーにも送信できませんでした。手動で投稿してください');
+  for (const f of res.failed) console.log(`送信できなかったリレー: ${f}`);
+  if (res.ok.length === 0) fail('どのリレーにも送信できませんでした（同じ時間帯のあとの回で、もう一度試します）');
   console.log(`投稿しました: ${ev.id}`);
 }
 
