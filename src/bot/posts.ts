@@ -103,11 +103,11 @@ function buildBody(input: PostInput, yesterday: string): string {
 }
 
 /**
- * お知らせを送るリレー。サイトのリレーに加えて、GitHub からも届く海外の大きなリレーにも送る。
+ * お知らせを送るリレー。サイトのリレーに加えて、GitHub からも届く海外の大きなリレーにも送る（2026-12-01 に GitHub から試して、nos.lol と nostr.mom は届いた。damus は届かない回があった）。
  * （やぶみは GitHub が使うネットワークによっては書き込みを断り、ほかの2つは GitHub からつながらないため）
  * 飾りを読むのは、今までどおりサイトのリレーだけ。
  */
-export const postRelays = (config: YearConfig) => [...config.relays, 'wss://nos.lol', 'wss://relay.damus.io'];
+export const postRelays = (config: YearConfig) => [...config.relays, 'wss://nos.lol', 'wss://relay.damus.io', 'wss://nostr.mom'];
 
 /** 同じ時間帯に2回投稿しないための印（kind 1 のタグ） */
 export const POST_TAG = 'advent-tree-post';
