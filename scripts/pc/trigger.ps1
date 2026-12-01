@@ -4,9 +4,10 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job post
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job screenshot
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job badge   … 皆勤賞のバッジ（12/26 9:00 に1回だけ。お祝いの投稿は送らない）
 #
 # 記録は logs\pc-trigger.log に残る。
-param([ValidateSet('post', 'screenshot')][string]$Job = 'post')
+param([ValidateSet('post', 'screenshot', 'badge')][string]$Job = 'post')
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -23,15 +24,18 @@ try {
     exit 0
   }
 
-  $before = (& gh run list -R $R --workflow daily-post.yml --limit 1 --json databaseId -q '.[0].databaseId')
-  & gh workflow run daily-post.yml -R $R -f dry_run=false
-  Write-Log "自動投稿に合図を送りました（終了コード $LASTEXITCODE）"
+  # 自動投稿、または皆勤賞のバッジ（お祝いの投稿は送らない。投稿はぺぇさんが文面を確かめてから手動で）
+  if ($Job -eq 'badge') { $wf = 'awards.yml'; $wfArgs = @('-f', 'what=badge', '-f', 'dry_run=false'); $label = '皆勤賞のバッジ' }
+  else { $wf = 'daily-post.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = '自動投稿' }
+  $before = (& gh run list -R $R --workflow $wf --limit 1 --json databaseId -q '.[0].databaseId')
+  & gh workflow run $wf -R $R @wfArgs
+  Write-Log "${label}に合図を送りました（終了コード $LASTEXITCODE）"
 
   # 始まった実行を見つけて、終わるまで待つ（最大10分）
   $id = $null
   for ($i = 0; $i -lt 20 -and -not $id; $i++) {
     Start-Sleep -Seconds 6
-    $latest = (& gh run list -R $R --workflow daily-post.yml --limit 1 --json databaseId -q '.[0].databaseId')
+    $latest = (& gh run list -R $R --workflow $wf --limit 1 --json databaseId -q '.[0].databaseId')
     if ($latest -and $latest -ne $before) { $id = $latest }
   }
   if ($id) {
