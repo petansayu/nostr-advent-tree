@@ -628,3 +628,74 @@ textarea.text {
   image-rendering: pixelated;
   max-width: 100%;
 }
+
+/* お祝い画面の「参加の記録」 */
+.attendance {
+  margin: 14px 0 0;
+  text-align: left;
+  border-top: 1px dashed rgba(255, 215, 90, 0.5);
+  padding-top: 10px;
+}
+.attendance h3 {
+  text-align: center;
+  color: var(--gold);
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.attendance .att-note {
+  font-size: 12px;
+  color: #ffd9e3;
+  text-align: center;
+}
+.att-tier {
+  margin: 10px 0 0;
+}
+.att-tier h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.att-perfect h4 {
+  color: var(--gold);
+}
+.att-tier .att-count {
+  font-weight: normal;
+}
+.att-tier .att-range,
+.att-tier .att-empty {
+  font-size: 12px;
+  font-weight: normal;
+  opacity: 0.75;
+}
+.att-tier ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.attendance.full .att-tier ul {
+  max-height: none;
+}
+.att-tier li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.att-tier li.att-me .att-name {
+  color: #ffd9e3;
+  font-weight: bold;
+}
+.att-medal {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.att-days {
+  font-size: 12px;
+  opacity: 0.8;
+}

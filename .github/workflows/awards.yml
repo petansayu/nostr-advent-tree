@@ -1,0 +1,51 @@
+name: Awards (皆勤賞のお祝いの投稿とバッジ)
+
+# 12/26 以降に、手動で動かす。初めは「送らずに中身だけ確かめる」にチェックが入っている。
+# 本当に送れるのは 12/26（日本時間）以降だけ。同じものは2回送らない。
+# GitHub からはやぶみに書き込めないので、送ったあと PC の scripts/relay-posts.ts（タスク スケジューラ）が日本のリレーへ送り直す。
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: '何を送るか（post＝お祝いの投稿 / badge＝Nostr のバッジ / all＝両方）'
+        type: choice
+        options: [all, post, badge]
+        default: all
+      dry_run:
+        description: '送らずに中身だけ確かめる'
+        type: boolean
+        default: true
+      until:
+        description: 'この日までで数える YYYY-MM-DD（中身の確認のときだけ。空なら最終日まで）'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: awards
+  cancel-in-progress: false
+
+jobs:
+  awards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Awards
+        env:
+          NOSTR_NSEC: ${{ secrets.NOSTR_NSEC }}
+          WHAT: ${{ inputs.what }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          UNTIL: ${{ inputs.until }}
+        run: |
+          args=("--what=$WHAT")
+          if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
+          if [ -n "$UNTIL" ]; then args+=("--until=$UNTIL"); fi
+          npx tsx scripts/awards.ts "${args[@]}"

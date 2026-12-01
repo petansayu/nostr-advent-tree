@@ -65,3 +65,41 @@ describe('記事のリンク（ARTICLE_URL）', () => {
     expect(withUrl('2026-12-25', 'evening', `  ${url}\n`)).toContain(`→ ${url}`);
   });
 });
+
+describe('皆勤賞のお祝いの投稿とバッジ', () => {
+  const pk = (c: string) => c.repeat(64);
+  const att = {
+    periodDays: 25,
+    tiers: [],
+    until: '2026-12-25',
+    attendees: [
+      { pubkey: pk('a'), days: 25, longestStreak: 25, tier: 'perfect' as const },
+      { pubkey: pk('b'), days: 25, longestStreak: 25, tier: 'perfect' as const },
+      { pubkey: pk('c'), days: 20, longestStreak: 9, tier: 'many' as const },
+    ],
+  };
+
+  it('皆勤賞の人だけをメンションし、印のタグを付ける', async () => {
+    const { awardsPost } = await import('../src/bot/awards');
+    const { npubEncode } = await import('nostr-tools/nip19');
+    const p = awardsPost(config, att);
+    expect(p.content).toContain('25日間、毎日ツリーに飾ってくれた2人に、皆勤賞を贈ります！');
+    expect(p.content).toContain(`nostr:${npubEncode(pk('a'))}`);
+    expect(p.content).not.toContain(npubEncode(pk('c')));
+    expect(p.tags).toContainEqual(['advent-tree-post', '2026:awards']);
+    expect(p.tags.filter((t) => t[0] === 'p').map((t) => t[1])).toEqual([pk('a'), pk('b')]);
+  });
+
+  it('バッジの定義と授与（100人ずつ）', async () => {
+    const { badgeDefinitionTags, badgeAwardTagSets } = await import('../src/bot/awards');
+    const def = badgeDefinitionTags(config);
+    expect(def).toContainEqual(['d', 'advent-tree-2026-perfect']);
+    expect(def).toContainEqual(['image', 'https://petansayu.github.io/nostr-advent-tree/2026/badge-perfect.png', '1024x1024']);
+    const many = Array.from({ length: 150 }, (_, i) => i.toString(16).padStart(64, '0'));
+    const sets = badgeAwardTagSets(config, pk('f'), many);
+    expect(sets.length).toBe(2);
+    expect(sets[0][0]).toEqual(['a', `30009:${pk('f')}:advent-tree-2026-perfect`]);
+    expect(sets[0].length).toBe(101);
+    expect(sets[1].length).toBe(51);
+  });
+});

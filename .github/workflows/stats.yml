@@ -1,7 +1,9 @@
 name: Stats (記事用の日ごとの数字)
 
 # 読むだけ。何も投稿しない。GitHub の Actions → Stats → Run workflow で動かす。
-# 結果は「stats」→「Stats」の中に表が出て、CSV は下の Artifacts の「stats」からダウンロードできる。
+# 結果は「stats」→「Stats」の中に表が出て、CSV と画像は下の Artifacts の「stats」からダウンロードできる。
+# CSV：日ごと（daily）、期間全体（summary）、参加したすべての人の枠・参加日数・最長の連続（attendance）。
+# 画像：お祝い画面と参加の記録（results.png。12/26 以降）。
 # ※ GitHub からは yabu.me にしかつながらないので、サイト（3つのリレー）と数が少し違うことがある。
 on:
   workflow_dispatch:
@@ -32,6 +34,10 @@ jobs:
           args=()
           if [ -n "$UNTIL" ]; then args+=("--until=$UNTIL"); fi
           npx tsx scripts/stats.ts "${args[@]}"
+      # 記事用の画像（お祝い画面と参加の記録）。12/26 より前はお祝い画面が出ないので、撮れなくても止めない
+      - run: npx playwright install --with-deps chromium
+      - name: Results image
+        run: npx tsx scripts/results-image.ts || echo "お祝い画面の画像は、12/26 以降に撮れます"
       - uses: actions/upload-artifact@v4
         with:
           name: stats

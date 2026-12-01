@@ -55,7 +55,7 @@ export function statsCsv(s: Stats): string {
   return rows.map((r) => r.join(',')).join('\r\n') + '\r\n';
 }
 
-export function summaryCsv(s: Stats, counted: { from: string; to: string; at: string }): string {
+export function summaryCsv(s: Stats, counted: { from: string; to: string; at: string }, extra: (string | number)[][] = []): string {
   const rows: (string | number)[][] = [
     ['項目', '値'],
     ['数えた期間', `${counted.from}〜${counted.to}`],
@@ -63,6 +63,7 @@ export function summaryCsv(s: Stats, counted: { from: string; to: string; at: st
     ['飾りの合計', s.total],
     ['期間全体の参加人数', s.totalPeople],
     [`毎日参加した人（${s.days.length}日すべて）`, s.everyDay],
+    ...extra,
   ];
   return rows.map((r) => r.join(',')).join('\r\n') + '\r\n';
 }

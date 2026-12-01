@@ -279,3 +279,55 @@ describe('記事用の集計', () => {
     expect(computeStats(config, byDate, '2027-01-10').days.length).toBe(25);
   });
 });
+
+describe('参加の記録（皆勤賞など）', () => {
+  const dec = (pubkey: string, date: string) => ({ pubkey, date }) as never;
+  /** 開始日からの日番号（1〜25）のリストで、その人の参加を作る */
+  function build(people: Record<string, number[]>) {
+    const byDate = new Map<string, never[]>();
+    for (const [pk, days] of Object.entries(people))
+      for (const n of days) {
+        const d = addDays(config.startDate, n - 1);
+        byDate.set(d, [...(byDate.get(d) ?? []), dec(pk, d)]);
+      }
+    return byDate;
+  }
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+  it('枠の線は 25日／20日以上／13日以上', async () => {
+    const { tiersFor } = await import('../src/core/attendance');
+    expect(tiersFor(config).map((t) => [t.id, t.minDays])).toEqual([
+      ['perfect', 25],
+      ['many', 20],
+      ['some', 13],
+    ]);
+  });
+
+  it('日数・最長の連続・枠を数え、上の枠の人は下に重ねない', async () => {
+    const { computeAttendance, byTier } = await import('../src/core/attendance');
+    const byDate = build({
+      all: range(1, 25),
+      twenty: [...range(1, 10), ...range(12, 21)], // 20日、最長10日
+      thirteen: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 22, 23], // 13日、最長3日
+      twelve: range(14, 25), // 12日 → 枠なし
+      once: [4],
+    });
+    const a = computeAttendance(config, byDate, '2026-12-31');
+    const get = (pk: string) => a.attendees.find((x) => x.pubkey === pk)!;
+    expect([get('all').days, get('all').longestStreak, get('all').tier]).toEqual([25, 25, 'perfect']);
+    expect([get('twenty').days, get('twenty').longestStreak, get('twenty').tier]).toEqual([20, 10, 'many']);
+    expect([get('thirteen').days, get('thirteen').longestStreak, get('thirteen').tier]).toEqual([13, 3, 'some']);
+    expect([get('twelve').days, get('twelve').longestStreak, get('twelve').tier]).toEqual([12, 12, null]);
+    expect(get('once').tier).toBe(null);
+    expect(a.attendees.map((x) => x.pubkey)).toEqual(['all', 'twenty', 'thirteen', 'twelve', 'once']);
+    expect(byTier(a).map((g) => g.people.map((p) => p.pubkey))).toEqual([['all'], ['twenty'], ['thirteen']]);
+  });
+
+  it('途中の日までで数える（12/25 の途中経過など）', async () => {
+    const { computeAttendance } = await import('../src/core/attendance');
+    const a = computeAttendance(config, build({ x: range(1, 25) }), addDays(config.startDate, 23));
+    expect(a.attendees[0].days).toBe(24);
+    expect(a.attendees[0].tier).toBe('many');
+    expect(a.until).toBe('2026-12-24');
+  });
+});

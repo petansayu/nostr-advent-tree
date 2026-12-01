@@ -7,6 +7,7 @@
     "post": "tsx scripts/daily-post.ts",
     "mutes": "tsx scripts/check-mutes.ts",
     "stats": "tsx scripts/stats.ts",
+    "results-image": "tsx scripts/results-image.ts",
     "assets": "tsx scripts/convert-assets.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -73,3 +73,17 @@ npm run assets -- --method=area     # 色を平均してから縮小
 - 出力：`public/2026/assets/`（オーナメントは `ornaments/<ID>.png`、24×24・共通32色パレット）
 - 確認用ページ：`npm run dev` のあと http://localhost:5173/nostr-advent-tree/assets/preview/index.html
 - `assets/raw/` は大きいので git に入れていない（元の画像は手元に保管する）
+
+## 参加の記録と皆勤賞
+
+- お祝い画面（12/25 に星が灯ったとき。12/26 以降は「結果を見る」ボタン）に、参加した日数で分けた3つの枠を出す。順位は付けない。
+  - 皆勤賞：25日すべて（メダルの印つき）
+  - いっぱい来てくれた：20日以上
+  - まあまあ来てくれた：13日以上
+  - 皆勤賞以外の人は、名前の横に「（◯日・最長 ◯日連続）」。12/25 は途中経過と書く。
+- 記事用：`npm run stats`（または Actions の「Stats」）で `stats/2026-attendance.csv`（参加したすべての人の枠・名前・npub・参加日数・最長の連続日数）も出る。期間全体の CSV に枠ごとの人数も入る。
+- 記事用の画像：`npm run results-image`（Stats でも撮る）で `stats/2026-results.png`。12/26 以降に撮れる。
+- 皆勤賞のお祝いの投稿と Nostr のバッジ（NIP-58）：12/26 以降に Actions の「Awards」から手動で出す。初めは「送らずに中身だけ確かめる」。
+- メダル・バッジの絵は仮（`npx tsx scripts/make-medal.ts` で作ったもの）。`public/2026/assets/medal.png`（16×16）、`public/2026/badge-perfect.png`（1024×1024）、`public/2026/badge-perfect-256.png`（256×256）を同じ名前で置き換えればよい。
+- テスト：`?test=1&date=2026-12-26&regulars=12&results=1`（何日も来る仮の人を作って、お祝い画面を出す）。
+

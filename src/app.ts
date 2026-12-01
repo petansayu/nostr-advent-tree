@@ -13,6 +13,7 @@ import { openMuteList } from './ui/mute';
 import { Store } from './store';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
+import { attendanceSection } from './ui/attendance';
 import { announceNewStages, celebrate, Snow } from './ui/effects';
 import { openShare } from './ui/share';
 import { openLogin } from './ui/login';
@@ -45,6 +46,8 @@ export function start(config: YearConfig, root: HTMLElement) {
   );
   // スクリーンショット用（?snapshot=YYYY-MM-DD）：ツリーと数だけ。ログイン・ボタン・お知らせ・雪は出さない
   const snap = !!ctx.snapshot;
+  // 記事用の画像（?results=1）：12/26 以降（テスト用の設定なら いつでも）、読み込んだらお祝い画面を名前を全部広げて出す
+  const results = !snap && new URLSearchParams(location.search).get('results') === '1';
   root.append(
     ctx.test ? h('div', { class: 'test-banner' }, `テスト用の設定${ctx.testDate ? `（今日＝${ctx.testDate}）` : ''}。本番のデータとは混ざりません`) : '',
     userBar,
@@ -130,7 +133,11 @@ export function start(config: YearConfig, root: HTMLElement) {
       return;
     }
     if (phase === 'after') {
-      action.append(h('div', { class: 'big-label' }, 'ご参加ありがとう！'), h('p', {}, `${store.total}個の飾りで、ツリーが完成しました`));
+      action.append(
+        h('div', { class: 'big-label' }, 'ご参加ありがとう！'),
+        h('p', {}, `${store.total}個の飾りで、ツリーが完成しました`),
+        snap || !store.loaded ? '' : h('button', { class: 'btn primary', onclick: () => openResults() }, '結果を見る'),
+      );
       return;
     }
     if (!store.signer) {
@@ -204,6 +211,8 @@ export function start(config: YearConfig, root: HTMLElement) {
 
   /** お祝い画面の「Nostrでシェア」。ログインしていなければ先にログイン */
   const shareFinal = () => (store.signer ? openShare(store, finalStats()) : openLogin(store));
+  /** お祝い画面（参加の記録つき）。12/26 以降は「結果を見る」から何度でも */
+  const openResults = () => celebrate(finalStats(), shareFinal, attendanceSection(store, { full: results }));
 
   // 成長演出（目安の数か保証日の早いほう）。初めて出たときはお知らせ
   const snow = new Snow();
@@ -212,7 +221,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     if (snap || phaseOf(ctx, t) === 'before') return snow.set(false);
     const { achieved } = growthState(config, store.total, t);
     snow.set(achieved.some((s) => s.id === 'snow'));
-    if (store.loaded) announceNewStages(ctx.tTag, achieved, finalStats, shareFinal);
+    if (store.loaded && !results) announceNewStages(ctx.tTag, achieved, finalStats, shareFinal, () => attendanceSection(store));
   };
 
   // ログインしたら自分のプロフィールを取得
@@ -251,11 +260,15 @@ export function start(config: YearConfig, root: HTMLElement) {
       // テスト用：?test=1&fake=200 で、見た目を確かめるための仮の飾りをこの画面の中だけで作る（送信しない）
       const fake = Number(new URLSearchParams(location.search).get('fake') ?? 0);
       if (ctx.test && fake > 0) store.addEvents(await makeFakeEvents(store, Math.min(fake, 1000)));
+      // テスト用：?test=1&regulars=12 で、何日も来る仮の人（皆勤賞・いっぱい・まあまあ）を作る（送信しない）
+      const regulars = Number(new URLSearchParams(location.search).get('regulars') ?? 0);
+      if (ctx.test && regulars > 0) store.addEvents(await makeFakeRegulars(store, Math.min(regulars, 100)));
       store.recompute();
       store.emit();
       if (!snap) requestAnimationFrame(() => requestAnimationFrame(scrollToToday));
       // テスト用：?test=1&celebrate=1 で、完成のお祝い画面を何度でも出す
-      if (ctx.test && new URLSearchParams(location.search).get('celebrate') === '1') setTimeout(() => celebrate(finalStats(), shareFinal), 300);
+      if (ctx.test && new URLSearchParams(location.search).get('celebrate') === '1') setTimeout(() => openResults(), 300);
+      if (results && (ctx.test || phaseOf(ctx, store.today()) === 'after')) setTimeout(() => openResults(), 300);
     } finally {
       store.loaded = true;
       renderAll();
@@ -299,3 +312,42 @@ async function makeFakeEvents(store: Store, n: number) {
   }
   return out;
 }
+
+/** テスト用の、何日も来る仮の人。4人に1人は皆勤、ほかは日を抜かしながら 10〜24日 */
+async function makeFakeRegulars(store: Store, n: number) {
+  const { finalizeEvent, generateSecretKey, getPublicKey } = await import('nostr-tools/pure');
+  const { drawOrnament } = await import('./core/gacha');
+  const { addDays } = await import('./core/date');
+  const { dTagFor } = await import('./core/context');
+  const { config } = store.ctx;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const sk = generateSecretKey();
+    const pk = getPublicKey(sk);
+    const want = i % 4 === 0 ? 25 : 10 + ((i * 7) % 15);
+    const skip = new Set<number>();
+    while (25 - skip.size > want) skip.add(Math.floor(Math.random() * 25));
+    for (let k = 0; k < 25; k++) {
+      if (skip.has(k)) continue;
+      const date = addDays(config.startDate, k);
+      if (date > store.today()) break;
+      out.push(
+        finalizeEvent(
+          {
+            kind: config.kind,
+            created_at: nowSec() - k * 60, // テスト用の設定では日付の確認をしないので、未来にならない時刻にする
+            content: `常連${i + 1}`,
+            tags: [
+              ['d', dTagFor(store.ctx, date)],
+              ['ornament', drawOrnament(config, pk, date).id],
+              ['t', store.ctx.tTag],
+            ],
+          },
+          sk,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
