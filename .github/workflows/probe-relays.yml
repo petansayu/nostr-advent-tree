@@ -3,6 +3,11 @@ name: Probe relays (リレーに書き込めるか確かめる)
 # 使い捨ての鍵で、保存されないイベントを送るだけ。企画用アカウントの鍵は使わない。
 on:
   workflow_dispatch:
+    inputs:
+      relays:
+        description: 'ほかに試すリレー（カンマ区切り。空でよい）'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -18,4 +23,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx tsx scripts/probe-relays.ts
+      - run: npx tsx scripts/probe-relays.ts "--relays=$RELAYS"
+        env:
+          RELAYS: ${{ inputs.relays }}
