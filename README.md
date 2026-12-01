@@ -26,6 +26,7 @@ node scripts/check-relays.mjs [tタグ]   # 各リレーに保存されている
 
 `.github/workflows/daily-post.yml` が1つの時間帯につき30分おきに3回（日本時間の朝 7:20 / 7:50 / 8:20、昼 11:20 / 11:50 / 12:20、晩 20:20 / 20:50 / 21:20）動き、12/1〜12/25 だけ企画用アカウントから投稿する。先に投稿できた1回だけが投稿し、あとの回は「投稿済み」で何もしない。
 送り先は、サイトの3つのリレーに nos.lol・relay.damus.io・nostr.mom を足したもの（やぶみは GitHub のネットワークによっては書き込みを断り、ほかの2つは GitHub からつながらないため）。
+GitHub の定期実行は遅れたり動かなかったりするので、ぺぇさんのPCのタスク スケジューラ（`NostrAdventTree-Post`：7:50 / 8:20 / 11:50 / 12:20 / 20:50 / 21:20、`NostrAdventTree-Screenshot`：0:10、どちらも12/26まで）から `scripts/pc/trigger.ps1` で合図を送る。投稿のあと、`scripts/relay-posts.ts` が自動投稿を日本の3つのリレーに送り直す（やぶみは GitHub からの書き込みを「Country US not allowed」で断るため。署名済みのものを送り直すだけで、PCでは秘密鍵を使わない）。記録は `logs/pc-trigger.log`。
 リレーに書き込めるかは、Actions の「Probe relays」で確かめられる（使い捨ての鍵で、保存されないイベントを送るだけ）。
 
 - 秘密鍵はリポジトリの Secrets に `NOSTR_NSEC` として登録する（コードには書かない）

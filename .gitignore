@@ -10,3 +10,6 @@ screenshots/*-test/
 
 # 記事用の集計（npm run stats の出力）
 stats/
+
+# このPCからの合図の記録
+logs/
