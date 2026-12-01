@@ -16,10 +16,10 @@ import { makeCtx } from '../src/core/context';
 import { nowSec } from '../src/core/date';
 import { collectDecorations, optsFor } from '../src/core/validate';
 import { isMutedPubkey, latestMuteList, mutesFromList, parseDecorationAddr } from '../src/core/mutes';
-import WebSocket from 'ws';
+import { useNodeWebSocket } from './lib/node-ws';
 
 // daily-post.ts と同じく、ws に差し替えてからリレーのプールを読み込む
-(globalThis as unknown as { WebSocket: unknown }).WebSocket = WebSocket;
+useNodeWebSocket();
 const { fetchAllEvents, pool } = await import('../src/nostr/relays');
 
 function arg(name: string): string | true | undefined {

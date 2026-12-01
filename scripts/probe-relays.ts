@@ -9,9 +9,9 @@
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { postRelays } from '../src/bot/posts';
 import config from '../src/config/2026';
-import WebSocket from 'ws';
+import { useNodeWebSocket } from './lib/node-ws';
 
-(globalThis as unknown as { WebSocket: unknown }).WebSocket = WebSocket;
+useNodeWebSocket();
 const { pool } = await import('../src/nostr/relays');
 
 const extra = (process.argv.find((x) => x.startsWith('--relays=')) ?? '').slice('--relays='.length).split(',').filter(Boolean);

@@ -22,11 +22,11 @@ import config from '../src/config/2026';
 import { makeCtx, phaseOf } from '../src/core/context';
 import { addDays, isDateString, jstDateOf, jstMidnight, nowSec } from '../src/core/date';
 import { collectDecorations, optsFor, totalCount } from '../src/core/validate';
-import WebSocket from 'ws';
+import { useNodeWebSocket } from './lib/node-ws';
 
 // Node 22 の組み込み WebSocket は、接続に失敗すると nostr-tools と組み合わせて無限ループになるため、ws を使う。
 // リレーのプールは読み込んだ時点の WebSocket を使うので、先に差し替えてから読み込む。
-(globalThis as unknown as { WebSocket: unknown }).WebSocket = WebSocket;
+useNodeWebSocket();
 const { fetchAllEvents, fetchMuted, pool, publish } = await import('../src/nostr/relays');
 const POST_RELAYS = postRelays(config);
 
