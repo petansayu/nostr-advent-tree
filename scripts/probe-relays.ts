@@ -29,5 +29,20 @@ for (const url of config.relays) {
     console.log(`${url}: 断られました（${reasons.join(' / ')}）`);
   }
 }
+// 企画用アカウントの、もう出ている投稿（kind 1）を送り直してみる（同じものなので、増えない）
+const { decode } = await import('nostr-tools/nip19');
+const org = decode(config.organizerNpub).data as string;
+const [old] = (await pool.querySync(['wss://yabu.me'], { kinds: [1], authors: [org], '#t': [config.tTag], limit: 1 }, { maxWait: 6000 }));
+if (old) {
+  for (const url of config.relays) {
+    try {
+      const r = await Promise.any(pool.publish([url], old));
+      console.log(`${url}: 企画用アカウントの投稿の送り直し OK（${r || '返事なし'}）`);
+    } catch (e) {
+      const reasons = e instanceof AggregateError ? e.errors.map((x) => (x instanceof Error ? x.message : String(x))) : [String(e)];
+      console.log(`${url}: 企画用アカウントの投稿の送り直し 断られました（${reasons.join(' / ')}）`);
+    }
+  }
+}
 pool.destroy();
 process.exit(0);
