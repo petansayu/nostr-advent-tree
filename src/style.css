@@ -718,58 +718,59 @@ textarea.text {
   margin: 0 auto;
 }
 .window {
+  position: relative;
   aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 2px solid var(--brown);
-  border-radius: 4px;
-  background: #1a1440;
+  border: none;
+  background: none;
   cursor: pointer;
   perspective: 300px;
-  overflow: hidden;
 }
-/* 扉（仮の見た目。ぺぇさんの絵ができたら差し替える） */
+/* 扉（ぺぇさんの絵：赤＝ふつう、緑＝今日、紫＝まだ開けられない）。数字は札の上に重ねる */
 .window-door {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
+  background: url('/2026/assets/door-normal.png') center / 100% 100% no-repeat;
+  transform-origin: 6% center;
+  transition: transform 0.45s ease-in;
+}
+.window.today .window-door {
+  background-image: url('/2026/assets/door-today.png');
+}
+.window.future .window-door {
+  background-image: url('/2026/assets/door-locked.png');
+}
+.window-num {
+  position: absolute;
+  left: 27.6%;
+  width: 44%;
+  top: 35.4%;
+  height: 25.5%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--red);
-  box-shadow: inset 0 0 0 3px #8e2a24;
-  transform-origin: left center;
-  transition: transform 0.45s ease-in;
-}
-.window-num {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: bold;
-  color: var(--cream);
-  text-shadow: 0 2px 0 var(--brown);
-}
-.window.today .window-door {
-  background: var(--green);
-  box-shadow: inset 0 0 0 3px var(--gold);
-}
-.window.today-locked .window-door {
-  filter: saturate(0.6);
+  color: var(--brown);
 }
 .window.future {
   cursor: default;
 }
-.window.future .window-door {
-  background: #3b3566;
-  box-shadow: inset 0 0 0 3px #2a2550;
-}
 .window.future .window-num {
-  color: #8f88b8;
+  color: #8a6f8a;
 }
 .window.opening .window-door {
   transform: rotateY(-100deg);
 }
+/* 開いた窓：扉の奥（夜空色）に、その日の限定の飾り */
 .window.open {
-  background: #2a2060;
+  background: #1a1440;
+  border: 3px solid var(--brown);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #2a2060;
 }
 .calendar-help {
   font-size: 12px;

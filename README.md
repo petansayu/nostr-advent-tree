@@ -94,5 +94,5 @@ npm run assets -- --method=area     # 色を平均してから縮小
 - 今日の窓は、その日に自分が飾ったら開けられる。過ぎた日の窓は、だれでも（ログインしていなくても）開けられる。先の日は開けられない。
 - 開けると、その日の限定の飾りと、ぺぇさんの一言（`src/config/windows-2026.ts`）が出る。その日の絵を足すときは `public/2026/assets/windows/YYYY-MM-DD.png` に置く（なければ出さない）。
 - 一度開けた窓は、その端末では開いたまま（端末に保存）。スクリーンショット（`?snapshot=`）には出さない。
-- 扉はいまは仮の見た目（CSS）。ぺぇさんの絵ができたら差し替える。
+- 扉はぺぇさんの絵（赤＝ふつう、緑＝今日、紫＝まだ）。`assets/raw/windows/doors.png` を `npx tsx scripts/convert-doors.ts` で `public/2026/assets/door-*.png`（192×192）にする。数字は札の上にサイトが重ねる。
 
