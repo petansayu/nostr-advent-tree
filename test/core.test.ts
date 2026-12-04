@@ -331,3 +331,27 @@ describe('参加の記録（皆勤賞など）', () => {
     expect(a.until).toBe('2026-12-24');
   });
 });
+
+describe('窓のカレンダー', async () => {
+  const { windowDates, windowState } = await import('../src/core/windows');
+  it('12/1〜12/25 の25個', () => {
+    const d = windowDates(config);
+    expect(d.length).toBe(25);
+    expect(d[0]).toBe('2026-12-01');
+    expect(d[24]).toBe('2026-12-25');
+  });
+  it('今日は飾ったら、過ぎた日はだれでも、先の日は開けられない', () => {
+    expect(windowState('2026-12-05', '2026-12-04', true)).toBe('future');
+    expect(windowState('2026-12-04', '2026-12-04', false)).toBe('today-locked');
+    expect(windowState('2026-12-04', '2026-12-04', true)).toBe('openable');
+    expect(windowState('2026-12-03', '2026-12-04', false)).toBe('openable');
+    expect(windowState('2026-12-25', '2026-12-26', false)).toBe('openable');
+  });
+  it('どの日にも一言と限定の飾りがある', async () => {
+    const { windowMessages } = await import('../src/config/windows-2026');
+    for (const d of windowDates(config)) {
+      expect(windowMessages[d]).toBeTruthy();
+      expect(config.limiteds.some((o) => o.date === d)).toBe(true);
+    }
+  });
+});

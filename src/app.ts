@@ -14,6 +14,7 @@ import { Store } from './store';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
 import { attendanceSection } from './ui/attendance';
+import { Calendar } from './ui/calendar';
 import { announceNewStages, celebrate, Snow } from './ui/effects';
 import { openShare } from './ui/share';
 import { openLogin } from './ui/login';
@@ -38,6 +39,7 @@ export function start(config: YearConfig, root: HTMLElement) {
   const progress = h('div', { class: 'progress' });
   const tree = new TreeView(store, (i) => openTierZoom(store, i));
   const action = h('div', { class: 'action' });
+  const calendar = new Calendar(store);
   const help = h(
     'div',
     { class: 'help' },
@@ -54,6 +56,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     logo,
     progress,
     h('div', { class: 'tree-wrap' }, tree.canvas),
+    snap ? '' : calendar.el,
     snap ? '' : action,
     snap ? '' : help,
   );
@@ -194,6 +197,7 @@ export function start(config: YearConfig, root: HTMLElement) {
       renderProgress();
       renderAction();
       tree.update();
+      if (!snap) phaseOf(ctx, store.today()) === 'before' ? clear(calendar.el) : calendar.update();
       renderEffects();
     });
   };

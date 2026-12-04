@@ -88,3 +88,11 @@ npm run assets -- --method=area     # 色を平均してから縮小
 - メダル・バッジの絵は ChatGPT 製（`assets/raw/awards/` の medal.webp・badge.webp）。`npx tsx scripts/convert-awards.ts` で、`public/2026/assets/medal.png`（マスを1ドットに戻した 17×22）、`public/2026/badge-perfect.png`（1024×1024）、`public/2026/badge-perfect-256.png`（256×256）を作る。
 - テスト：`?test=1&date=2026-12-26&regulars=12&results=1`（何日も来る仮の人を作って、お祝い画面を出す）。
 
+## 窓のカレンダー
+
+ツリーの下に 1〜25 の窓を並べる（`src/ui/calendar.ts`、開けられるかの決まりは `src/core/windows.ts`）。
+- 今日の窓は、その日に自分が飾ったら開けられる。過ぎた日の窓は、だれでも（ログインしていなくても）開けられる。先の日は開けられない。
+- 開けると、その日の限定の飾りと、ぺぇさんの一言（`src/config/windows-2026.ts`）が出る。その日の絵を足すときは `public/2026/assets/windows/YYYY-MM-DD.png` に置く（なければ出さない）。
+- 一度開けた窓は、その端末では開いたまま（端末に保存）。スクリーンショット（`?snapshot=`）には出さない。
+- 扉はいまは仮の見た目（CSS）。ぺぇさんの絵ができたら差し替える。
+
