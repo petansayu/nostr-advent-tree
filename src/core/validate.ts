@@ -3,7 +3,7 @@ import { verifyEvent } from 'nostr-tools/pure';
 import type { Ornament } from '../config/types';
 import type { Ctx } from './context';
 import { isDateString, jstDateOf } from './date';
-import { drawOrnament } from './gacha';
+import { acceptedOrnaments } from './gacha';
 import { decorationAddr } from './mutes';
 import { truncateChars } from './text';
 
@@ -55,9 +55,9 @@ export function checkEvent(ctx: Ctx, e: Event, opts: ValidateOpts): Decoration |
   if (opts.checkCreatedDay && jstDateOf(e.created_at) !== date) return 'created-day';
   // 4. 10分以上先の未来
   if (e.created_at >= opts.now + 600) return 'future';
-  // 5. ガチャの結果と一致
-  const ornament = drawOrnament(config, e.pubkey, date);
-  if (tagValue(e, 'ornament') !== ornament.id) return 'ornament';
+  // 5. ガチャの結果と一致（限定の確率を上げる前の結果も有効）
+  const ornament = acceptedOrnaments(config, e.pubkey, date).find((o) => o.id === tagValue(e, 'ornament'));
+  if (!ornament) return 'ornament';
   // 6. ミュート（その人ごと、またはその人のその日の飾りだけ）
   if (opts.muted.has(e.pubkey) || opts.muted.has(decorationAddr(e.kind, e.pubkey, d))) return 'muted';
   return {

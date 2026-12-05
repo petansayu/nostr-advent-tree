@@ -33,6 +33,11 @@ export interface YearConfig {
   tTagTest: string;
   /** ガチャに混ぜる文字列（先頭のコロンは含めない） */
   gachaSalt: string;
+  /**
+   * この日（日本時間）から、限定が出る確率を上げる（上げたぶんはノーマルから減らす。レアはそのまま）。
+   * 上げる前の結果も、ずっと有効として扱う（古いページのまま飾った人の飾りが消えないように）。
+   */
+  limitedBoost?: { from: string; rate: number };
   /** 公開URL（kind 1 の投稿に入れる） */
   siteUrl: string;
   relays: string[];

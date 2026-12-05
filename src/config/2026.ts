@@ -16,6 +16,8 @@ const config: YearConfig = {
   tTag: 'adventtree2026',
   tTagTest: 'adventtree2026test',
   gachaSalt: 'nostr-advent-tree-2026',
+  // 2026-12-06 ぺぇさん決定：限定が0人の日が出て寂しいので、12/6 から限定を 5% → 10% に（ノーマル 70% → 65%）
+  limitedBoost: { from: '2026-12-06', rate: 0.1 },
   siteUrl: 'https://petansayu.github.io/nostr-advent-tree/2026/',
   relays: ['wss://yabu.me', 'wss://relay-jp.nostr.wirednet.jp', 'wss://r.kojira.io'],
   organizerNpub: 'npub1eruvs9z0l2yfgvf5feh09z3y70vrz28p0nw24e8z7nw572guy2cqe4rm84',

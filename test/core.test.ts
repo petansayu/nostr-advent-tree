@@ -4,18 +4,20 @@ import { describe, expect, it, vi } from 'vitest';
 import config from '../src/config/2026';
 import { makeCtx } from '../src/core/context';
 import { addDays, jstDateOf, jstMidnight } from '../src/core/date';
-import { drawOrnament } from '../src/core/gacha';
+import { acceptedOrnaments, drawOrnament } from '../src/core/gacha';
 import { growthState } from '../src/core/growth';
 import { layoutTier, slotCount } from '../src/core/slots';
 import { countChars, truncateChars } from '../src/core/text';
 import { checkEvent, collectDecorations, optsFor } from '../src/core/validate';
 
-/** 仕様書の式を node:crypto でそのまま書いた、別実装 */
-function referenceDraw(pubkey: string, date: string): string {
+/** 仕様書の式を node:crypto でそのまま書いた、別実装。boost＝12/6 からの限定 10%（ノーマルの上の端 0.65〜0.70 が限定） */
+function referenceDraw(pubkey: string, date: string, boost = true): string {
   const h = createHash('sha256').update(`${pubkey}:${date}:nostr-advent-tree-2026`).digest();
   const r = h.readUInt32BE(0) / 2 ** 32;
   const n = h.readUInt32BE(4);
-  if (r < 0.7) return config.normals[n % 8].id;
+  const lo = boost && date >= '2026-12-06' ? 0.65 : 0.7;
+  if (r < lo) return config.normals[n % 8].id;
+  if (r < 0.7) return config.limiteds.find((o) => o.date === date)!.id;
   if (r < 0.95) return config.rares[n % 4].id;
   return config.limiteds.find((o) => o.date === date)!.id;
 }
@@ -48,13 +50,39 @@ describe('gacha', () => {
     expect(results).toMatchSnapshot();
   });
 
-  it('確率がだいたい 70 / 25 / 5', () => {
+  it('確率がだいたい 70 / 25 / 5（12/5 まで）、65 / 25 / 10（12/6 から）', () => {
     const N = 40000;
-    const c = { normal: 0, rare: 0, limited: 0 };
-    for (let i = 0; i < N; i++) c[drawOrnament(config, randomBytes(32).toString('hex'), '2026-12-10').rarity]++;
-    expect(c.normal / N).toBeCloseTo(0.7, 1);
-    expect(c.rare / N).toBeCloseTo(0.25, 1);
-    expect(c.limited / N).toBeCloseTo(0.05, 1);
+    for (const [date, normal, limited] of [['2026-12-05', 0.7, 0.05], ['2026-12-06', 0.65, 0.1], ['2026-12-25', 0.65, 0.1]] as const) {
+      const c = { normal: 0, rare: 0, limited: 0 };
+      for (let i = 0; i < N; i++) c[drawOrnament(config, randomBytes(32).toString('hex'), date).rarity]++;
+      expect(Math.abs(c.normal / N - normal)).toBeLessThan(0.01);
+      expect(Math.abs(c.rare / N - 0.25)).toBeLessThan(0.01);
+      expect(Math.abs(c.limited / N - limited)).toBeLessThan(0.01);
+    }
+  });
+
+  it('12/5 までの結果は、公開したときの式とまったく同じ', () => {
+    for (let i = 0; i < 2000; i++) {
+      const pk = randomBytes(32).toString('hex');
+      const date = addDays('2026-12-01', i % 5);
+      expect(drawOrnament(config, pk, date).id).toBe(referenceDraw(pk, date, false));
+    }
+  });
+
+  it('12/6 から変わるのは「ノーマル → 限定」だけで、上げる前の結果も有効', () => {
+    for (let i = 0; i < 4000; i++) {
+      const pk = randomBytes(32).toString('hex');
+      const date = addDays('2026-12-06', i % 20);
+      const now = referenceDraw(pk, date);
+      const before = referenceDraw(pk, date, false);
+      const ids = acceptedOrnaments(config, pk, date).map((o) => o.id);
+      expect(ids[0]).toBe(now);
+      expect(ids).toContain(before);
+      if (now !== before) {
+        expect(config.normals.some((o) => o.id === before)).toBe(true);
+        expect(config.limiteds.find((o) => o.date === date)!.id).toBe(now);
+      }
+    }
   });
 
   it('25日すべてに限定がある', () => {
