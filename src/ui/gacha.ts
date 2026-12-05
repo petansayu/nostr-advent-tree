@@ -8,6 +8,7 @@ import { signGuarded } from '../nostr/signer';
 import type { Store } from '../store';
 import { clear, h, overlay, toast } from './dom';
 import { assetUrl } from './sprites';
+import { decoratedNoteText, postNote } from './share';
 import { spriteImage } from './tierzoom';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -86,8 +87,8 @@ function messageForm(
   const ta = h('textarea', { class: 'text', rows: 3, placeholder: 'メッセージ（なくてもOK）' });
   ta.value = initial;
   const counter = h('div', { class: 'counter' });
-  // テスト用の設定では、タイムラインに流れないよう最初はOFF
-  const post = h('input', { type: 'checkbox', id: 'post-k1', checked: !store.ctx.test });
+  // 初めて飾るときは最初からON。直すときは最初OFF（少し直しただけで流れないように）。テスト用の設定では、どちらもOFF
+  const post = h('input', { type: 'checkbox', id: 'post-k1', checked: !edit && !store.ctx.test });
   const err = h('p', { class: 'error', role: 'alert' });
   const submit = h('button', { class: 'btn primary big' }, edit ? '直す' : '飾る');
   const update = () => {
@@ -128,20 +129,21 @@ function messageForm(
       if (res.ok.length === 0) throw new Error('リレーに送信できませんでした。もう一度お試しください');
       store.addEvents([ev]);
 
-      if (!edit && post.checked) {
-        const lines = [`${config.title} に「${orn.name}」を飾ったよ！（${formatJa(date)}・${rarityLabel[orn.rarity]}）`];
-        if (content) lines.push(`「${content}」`);
-        lines.push(store.ctx.test ? `${config.siteUrl}?test=1` : config.siteUrl, `#${store.ctx.tTag}`);
+      let postFailed = false;
+      if (post.checked) {
         try {
-          const note = await signGuarded(signer, { kind: 1, created_at: nowSec(), content: lines.join('\n'), tags: [['t', store.ctx.tTag]] });
-          const r = await publish(config.relays, note);
-          if (r.ok.length === 0) toast('タイムラインへの投稿はできませんでした（飾りは付いています）');
+          await postNote(store, signer, decoratedNoteText(store, orn, date, content));
         } catch {
-          toast('タイムラインへの投稿はできませんでした（飾りは付いています）');
+          postFailed = true;
         }
       }
       close();
-      toast(edit ? 'メッセージを直しました' : 'ツリーに飾りました！');
+      if (postFailed)
+        toast(
+          `タイムラインへの投稿はできませんでした（${edit ? 'メッセージは直っています' : '飾りは付いています'}）。「自分の飾りを見る」から投稿し直せます`,
+          6000,
+        );
+      else toast(edit ? 'メッセージを直しました' : 'ツリーに飾りました！');
       onDone();
     } catch (e) {
       err.textContent =
@@ -164,7 +166,7 @@ function messageForm(
     ),
     ta,
     counter,
-    edit ? '' : h('label', { class: 'check' }, post, 'タイムラインにも投稿する'),
+    h('label', { class: 'check' }, post, 'タイムラインにも投稿する'),
     err,
     submit,
   );

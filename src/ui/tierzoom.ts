@@ -6,7 +6,9 @@ import type { Decoration } from '../core/validate';
 import { cachedProfile, fetchProfiles } from '../nostr/profiles';
 import type { Store } from '../store';
 import { h, overlay, shortNpub } from './dom';
+import { phaseOf } from '../core/context';
 import { muteButtons } from './mute';
+import { decoratedNoteText, openNoteComposer } from './share';
 import { onSpritesChanged, sprite } from './sprites';
 import { drawDynamic, drawTreeImage, W } from './tree';
 import { currentGeometry, tierInfo, toTierDraw } from './treeview';
@@ -146,5 +148,13 @@ export function openDetail(store: Store, d: Decoration) {
     h('a', { class: 'btn small', href: `https://njump.me/${npub}`, target: '_blank', rel: 'noopener noreferrer' }, 'プロフィールを見る'),
     muteButtons(store, d),
   );
+  // 自分の今日の飾りだけ：タイムラインに投稿し直せる（飾ったときの投稿に失敗したときや、メッセージを直したあと）
+  const me = store.signer?.pubkey;
+  if (me && d.pubkey === me && d.date === store.today() && phaseOf(store.ctx, d.date) === 'during') {
+    body.insertBefore(
+      h('button', { class: 'btn small', onclick: () => openNoteComposer(store, 'タイムラインに投稿する', decoratedNoteText(store, d.ornament, d.date, d.message)) }, 'タイムラインに投稿する'),
+      body.querySelector('a.btn'),
+    );
+  }
   overlay(body);
 }
