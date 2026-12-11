@@ -18,6 +18,27 @@ const config: YearConfig = {
   gachaSalt: 'nostr-advent-tree-2026',
   // 2026-12-06 ぺぇさん決定：限定が0人の日が出て寂しいので、12/6 から限定を 5% → 10% に（ノーマル 70% → 65%）
   limitedBoost: { from: '2026-12-06', rate: 0.1 },
+  // 2026-12-12 ぺぇさん決定：12/13 からノーマルを 8 → 23 種類に（ノーマルの確率 65% は変えない）。絵は ぺぇさんの 24×24 をそのまま使う
+  normalsAdded: {
+    from: '2026-12-13',
+    ornaments: [
+      { id: 'pink-ball', name: 'ピンクの玉', rarity: 'normal' },
+      { id: 'green-ball', name: '緑の玉', rarity: 'normal' },
+      { id: 'purple-ball', name: '紫の玉', rarity: 'normal' },
+      { id: 'aurora-ball', name: 'オーロラの玉', rarity: 'normal' },
+      { id: 'gold-bell', name: '金のベル', rarity: 'normal' },
+      { id: 'icicle', name: 'つらら', rarity: 'normal' },
+      { id: 'gold-star', name: '金の星', rarity: 'normal' },
+      { id: 'crescent-moon', name: '三日月', rarity: 'normal' },
+      { id: 'gift-box', name: 'プレゼントの箱', rarity: 'normal' },
+      { id: 'stocking', name: 'くつした', rarity: 'normal' },
+      { id: 'candy', name: 'キャンディ', rarity: 'normal' },
+      { id: 'chocolate', name: '板チョコ', rarity: 'normal' },
+      { id: 'apple', name: 'りんご', rarity: 'normal' },
+      { id: 'drum', name: 'ドラム', rarity: 'normal' },
+      { id: 'rocking-horse', name: '木馬', rarity: 'normal' },
+    ],
+  },
   siteUrl: 'https://petansayu.github.io/nostr-advent-tree/2026/',
   relays: ['wss://yabu.me', 'wss://relay-jp.nostr.wirednet.jp', 'wss://r.kojira.io'],
   organizerNpub: 'npub1eruvs9z0l2yfgvf5feh09z3y70vrz28p0nw24e8z7nw572guy2cqe4rm84',

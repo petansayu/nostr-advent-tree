@@ -16,7 +16,8 @@ function referenceDraw(pubkey: string, date: string, boost = true): string {
   const r = h.readUInt32BE(0) / 2 ** 32;
   const n = h.readUInt32BE(4);
   const lo = boost && date >= '2026-12-06' ? 0.65 : 0.7;
-  if (r < lo) return config.normals[n % 8].id;
+  const normals = boost && date >= '2026-12-13' ? [...config.normals, ...config.normalsAdded!.ornaments] : config.normals;
+  if (r < lo) return normals[n % normals.length].id;
   if (r < 0.7) return config.limiteds.find((o) => o.date === date)!.id;
   if (r < 0.95) return config.rares[n % 4].id;
   return config.limiteds.find((o) => o.date === date)!.id;
@@ -61,6 +62,29 @@ describe('gacha', () => {
     }
   });
 
+  it('12/13 からノーマルは23種類。ノーマルの確率は 65% のまま、どれも出る。12/12 までは変わらない', () => {
+    expect(config.normalsAdded!.ornaments.length).toBe(15);
+    const ids = [...config.normals, ...config.normalsAdded!.ornaments, ...config.rares, ...config.limiteds].map((o) => o.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const N = 40000;
+    const seen = new Map<string, number>();
+    let normal = 0;
+    for (let i = 0; i < N; i++) {
+      const o = drawOrnament(config, randomBytes(32).toString('hex'), '2026-12-13');
+      if (o.rarity === 'normal') {
+        normal++;
+        seen.set(o.id, (seen.get(o.id) ?? 0) + 1);
+      }
+    }
+    expect(Math.abs(normal / N - 0.65)).toBeLessThan(0.01);
+    expect(seen.size).toBe(23);
+    for (let i = 0; i < 2000; i++) {
+      const pk = randomBytes(32).toString('hex');
+      const o = drawOrnament(config, pk, '2026-12-12');
+      if (o.rarity === 'normal') expect(config.normals.some((x) => x.id === o.id)).toBe(true);
+    }
+  });
+
   it('12/5 までの結果は、公開したときの式とまったく同じ', () => {
     for (let i = 0; i < 2000; i++) {
       const pk = randomBytes(32).toString('hex');
@@ -78,10 +102,8 @@ describe('gacha', () => {
       const ids = acceptedOrnaments(config, pk, date).map((o) => o.id);
       expect(ids[0]).toBe(now);
       expect(ids).toContain(before);
-      if (now !== before) {
-        expect(config.normals.some((o) => o.id === before)).toBe(true);
-        expect(config.limiteds.find((o) => o.date === date)!.id).toBe(now);
-      }
+      // 変わるのは「ノーマル → 限定」か「ノーマル → 別のノーマル（12/13 から）」だけ。レアと限定は変わらない
+      if (now !== before) expect(config.normals.some((o) => o.id === before)).toBe(true);
     }
   });
 

@@ -38,6 +38,11 @@ export interface YearConfig {
    * 上げる前の結果も、ずっと有効として扱う（古いページのまま飾った人の飾りが消えないように）。
    */
   limitedBoost?: { from: string; rate: number };
+  /**
+   * この日（日本時間）から、ノーマルの種類を増やす（normals のうしろに足す）。ノーマルの確率は変えない。
+   * 足す前の結果も、ずっと有効として扱う。並び順は公開後に変えないこと。
+   */
+  normalsAdded?: { from: string; ornaments: Ornament[] };
   /** 公開URL（kind 1 の投稿に入れる） */
   siteUrl: string;
   relays: string[];
