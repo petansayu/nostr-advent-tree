@@ -10,7 +10,7 @@ import {
 } from '../nostr/keystore';
 import { cachedProfile, fetchProfiles } from '../nostr/profiles';
 import { connectBunker, waitNostrConnect } from '../nostr/nip46';
-import { isNoKey, nosskeySigner } from '../nostr/nosskey';
+import { clearNosskey, isNoKey, nosskeySigner } from '../nostr/nosskey';
 import { hasNip07, nip07Signer, secretKeySigner, type Signer } from '../nostr/signer';
 import qrcode from 'qrcode-generator';
 import type { Store } from '../store';
@@ -51,6 +51,7 @@ export function openLogin(store: Store) {
   const showErr = (e: unknown) => (err.textContent = e instanceof Error ? e.message : 'うまくいきませんでした');
 
   const done = (signer: Signer) => {
+    if (signer.method !== 'nosskey') clearNosskey(); // nosskey.app の画面を残さない
     store.setSigner(signer);
     setLastMethod(signer.method);
     close();
