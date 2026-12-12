@@ -10,6 +10,7 @@ import {
 } from '../nostr/keystore';
 import { cachedProfile, fetchProfiles } from '../nostr/profiles';
 import { connectBunker, waitNostrConnect } from '../nostr/nip46';
+import { isNoKey, nosskeySigner } from '../nostr/nosskey';
 import { hasNip07, nip07Signer, secretKeySigner, type Signer } from '../nostr/signer';
 import qrcode from 'qrcode-generator';
 import type { Store } from '../store';
@@ -99,7 +100,28 @@ export function openLogin(store: Store) {
       parts.push(h('div', { class: 'login-opt saved' }, h('h3', {}, 'この端末に保存した鍵でログイン'), pw, h('button', { class: 'btn primary', onclick: go }, 'ログイン'), h('p', { class: 'muted small' }, PW_NOTE)));
     }
     const nip46 = h('div', { class: 'login-opt' }, h('button', { class: 'btn', onclick: nip46Form }, 'Nostr Connect（NIP-46）でログイン'), h('p', { class: 'muted small' }, 'Amber や鍵管理サービスで署名します'));
-    const order = { nip07: [nip07, nsec, nip46], nsec: [nsec, nip07, nip46], nip46: [nip46, nip07, nsec] } as const;
+
+    // Nosskey（パスキー）。nosskey.app の画面がこの上に開くので、そこで許可する
+    const nosskeyBtn = h('button', { class: 'btn' }, 'Nosskey（パスキー）でログイン') as HTMLButtonElement;
+    nosskeyBtn.addEventListener('click', async () => {
+      err.textContent = 'Nosskey の画面で許可してください…';
+      for (const b of box.querySelectorAll<HTMLButtonElement>('button')) b.disabled = true;
+      try {
+        done(await nosskeySigner());
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : 'うまくいきませんでした';
+        err.textContent = msg;
+        if (isNoKey(msg)) err.append(' ', h('a', { href: 'https://nosskey.app', target: '_blank', rel: 'noopener noreferrer' }, 'nosskey.app を開く'));
+        for (const b of box.querySelectorAll<HTMLButtonElement>('button')) b.disabled = false;
+      }
+    });
+    const nosskey = h('div', { class: 'login-opt' }, nosskeyBtn, h('p', { class: 'muted small' }, 'nosskey.app で作ったパスキーで署名します（指紋・顔認証など）'));
+    const order = {
+      nip07: [nip07, nsec, nip46, nosskey],
+      nsec: [nsec, nip07, nip46, nosskey],
+      nip46: [nip46, nip07, nsec, nosskey],
+      nosskey: [nosskey, nip07, nsec, nip46],
+    } as const;
     parts.push(...order[lastMethod() ?? 'nip07']);
 
     box.append(h('h2', {}, 'Nostrでログイン'), ...parts, err);

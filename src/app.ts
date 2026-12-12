@@ -6,6 +6,7 @@ import { rarityLabel } from './core/gacha';
 import { growthState } from './core/growth';
 import { clearLogin, lastMethod } from './nostr/keystore';
 import { restoreNip46 } from './nostr/nip46';
+import { clearNosskey, restoreNosskey } from './nostr/nosskey';
 import { cachedProfile, fetchProfiles } from './nostr/profiles';
 import { fetchAllEvents, fetchMuted, subscribeNew } from './nostr/relays';
 import { isOrganizer, setAllowedKinds, setOrganizer } from './nostr/signer';
@@ -85,6 +86,7 @@ export function start(config: YearConfig, root: HTMLElement) {
           onclick: () => {
             store.signer?.close?.();
             clearLogin();
+            clearNosskey();
             store.setSigner(null);
           },
         },
@@ -249,6 +251,11 @@ export function start(config: YearConfig, root: HTMLElement) {
   // 前回 Nostr Connect でログインしていたら、そのまま続ける
   if (!snap && lastMethod() === 'nip46') {
     const s = restoreNip46();
+    if (s) store.setSigner(s);
+  }
+  // 前回 Nosskey でログインしていたら、覚えた公開鍵で続ける（署名するときに初めて nosskey.app を読み込む）
+  if (!snap && lastMethod() === 'nosskey') {
+    const s = restoreNosskey();
     if (s) store.setSigner(s);
   }
 

@@ -1,7 +1,7 @@
 import type { Event, EventTemplate } from 'nostr-tools/core';
 import { finalizeEvent, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 
-export type LoginMethod = 'nip07' | 'nsec' | 'nip46';
+export type LoginMethod = 'nip07' | 'nsec' | 'nip46' | 'nosskey';
 
 export interface Signer {
   method: LoginMethod;

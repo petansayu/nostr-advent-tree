@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 /**
  * 本番ビルドだけ Content-Security-Policy を入れる（GitHub Pages ではヘッダーを設定できないので meta で）。
  * スクリプトは自分のサイトのものだけ。接続先は wss のリレー、画像は https のプロフィール画像を許す。
+ * 埋め込み（iframe）は nosskey.app だけ。
  */
 const CSP = [
   "default-src 'self'",
@@ -11,6 +12,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data: blob:",
   "connect-src 'self' wss:",
+  // Nosskey（パスキーでログイン）の署名用の画面だけ、埋め込みを許す（2026-12-12 ぺぇさん決定）
+  "frame-src https://nosskey.app",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

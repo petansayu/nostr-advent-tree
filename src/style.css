@@ -800,3 +800,28 @@ textarea.text {
   line-height: 1.7;
   text-align: left;
 }
+
+/* Nosskey（パスキーでログイン）の署名用の画面。ほかのどの画面よりも上に出す */
+.nosskey-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+  background: transparent;
+}
+.nosskey-overlay.visible {
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.45);
+}
+.nosskey-overlay iframe {
+  width: min(420px, 100%);
+  height: min(560px, 90vh);
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  pointer-events: auto;
+}

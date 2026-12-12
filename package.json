@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@noble/hashes": "2.0.1",
+    "nosskey-iframe": "0.2.1",
     "nostr-tools": "2.26.0",
     "qrcode-generator": "1.4.4"
   },
