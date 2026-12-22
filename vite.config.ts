@@ -36,6 +36,7 @@ export default defineConfig({
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
         y2026: resolve(import.meta.dirname, '2026/index.html'),
+        oshogatsu: resolve(import.meta.dirname, 'oshogatsu/index.html'),
       },
     },
   },

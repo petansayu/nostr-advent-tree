@@ -54,4 +54,6 @@ export interface YearConfig {
   limiteds: Ornament[];
   growth: GrowthStage[];
   messageMaxChars: number;
+  /** 画面の文で使う呼び名（ないときは「飾り」「ツリー」） */
+  words?: { item: string; place: string };
 }

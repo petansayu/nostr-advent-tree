@@ -13,6 +13,9 @@ import { closeAllOverlays, h, overlay, shortNpub, toast } from './dom';
 
 const nameOf = (pk: string) => cachedProfile(pk)?.name || shortNpub(npubEncode(pk));
 
+/** 企画ごとの呼び名 */
+const words = (store: Store) => store.ctx.config.words ?? { item: '飾り', place: 'ツリー' };
+
 /** 確認の画面。OK なら true */
 function confirmBox(title: string, lines: string[], okLabel: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -72,19 +75,20 @@ export function muteButtons(store: Store, d: Decoration): HTMLElement | null {
   const dTag = d.event.tags.find((t) => t[0] === 'd')?.[1];
   if (!dTag) return null;
   const who = nameOf(d.pubkey);
+  const w = words(store);
   const one = async () => {
-    const ok = await confirmBox('この飾りを消しますか？', [`${who} さんの ${formatJa(d.date)} の飾りを、ツリーから消します（飾りの数にも入らなくなります）。`, 'メッセージを直されても、消えたままです。あとで「ミュートの一覧」から戻せます。'], '消す');
-    if (ok && (await apply(store, { add: ['a', decorationAddr(d.event.kind, d.pubkey, dTag)] }, '飾りを消しました'))) closeAllOverlays();
+    const ok = await confirmBox(`この${w.item}を消しますか？`, [`${who} さんの ${formatJa(d.date)} の${w.item}を、${w.place}から消します（${w.item}の数にも入らなくなります）。`, 'メッセージを直されても、消えたままです。あとで「ミュートの一覧」から戻せます。'], '消す');
+    if (ok && (await apply(store, { add: ['a', decorationAddr(d.event.kind, d.pubkey, dTag)] }, `${w.item}を消しました`))) closeAllOverlays();
   };
   const all = async () => {
-    const ok = await confirmBox('この人の飾りをすべて消しますか？', [`${who} さんの飾りを、すべての日についてツリーから消します（これから付ける飾りも出なくなります）。`, '企画用アカウントのミュートにも入ります。あとで「ミュートの一覧」から戻せます。'], 'すべて消す');
+    const ok = await confirmBox(`この人の${w.item}をすべて消しますか？`, [`${who} さんの${w.item}を、すべての日について${w.place}から消します（これから付ける${w.item}も出なくなります）。`, '企画用アカウントのミュートにも入ります。あとで「ミュートの一覧」から戻せます。'], 'すべて消す');
     if (ok && (await apply(store, { add: ['p', d.pubkey] }, `${who} さんをミュートしました`))) closeAllOverlays();
   };
   return h(
     'div',
     { class: 'organizer-tools' },
     h('h3', {}, '企画用アカウントの操作'),
-    h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: one }, 'この飾りを消す'), h('button', { class: 'btn small', onclick: all }, 'この人の飾りをすべて消す')),
+    h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: one }, `この${w.item}を消す`), h('button', { class: 'btn small', onclick: all }, `この人の${w.item}をすべて消す`)),
   );
 }
 
@@ -102,12 +106,13 @@ export async function openMuteList(store: Store) {
     /* 手元のものを出す */
   }
   const kind = store.ctx.config.kind;
+  const w = words(store);
   const people = [...store.muted].filter(isMutedPubkey);
   const decos = [...store.muted].map((v) => ({ v, a: parseDecorationAddr(v, kind) })).filter((x) => x.a && x.a.d.startsWith(`${store.ctx.dPrefix}:`));
   await fetchProfiles(store.ctx.config.relays, [...people, ...decos.map((x) => x.a!.pubkey)]).catch(() => {});
 
   const unmute = async (tag: MuteTag, label: string) => {
-    const ok = await confirmBox('ミュートを外しますか？', [`${label} を、ツリーに戻します。`], '外す');
+    const ok = await confirmBox('ミュートを外しますか？', [`${label} を、${w.place}に戻します。`], '外す');
     if (ok && (await apply(store, { remove: tag }, 'ミュートを外しました'))) {
       close();
       openMuteList(store);
@@ -116,17 +121,17 @@ export async function openMuteList(store: Store) {
 
   const rows: HTMLElement[] = [];
   for (const pk of people) {
-    const label = `${nameOf(pk)} さん（すべての飾り）`;
+    const label = `${nameOf(pk)} さん（すべての${w.item}）`;
     rows.push(h('li', {}, h('span', {}, label), h('button', { class: 'btn small', onclick: () => unmute(['p', pk], label) }, '外す')));
   }
   for (const { v, a } of decos) {
     const date = a!.d.slice(store.ctx.dPrefix.length + 1);
-    const label = `${nameOf(a!.pubkey)} さんの ${formatJa(date)} の飾り`;
+    const label = `${nameOf(a!.pubkey)} さんの ${formatJa(date)} の${w.item}`;
     rows.push(h('li', {}, h('span', {}, label), h('button', { class: 'btn small', onclick: () => unmute(['a', v], label) }, '外す')));
   }
   body.replaceChildren(
     h('h2', {}, 'ミュートの一覧'),
-    rows.length === 0 ? h('p', { class: 'muted' }, 'ミュートしている飾りや人はいません') : h('ul', {}, ...rows),
+    rows.length === 0 ? h('p', { class: 'muted' }, `ミュートしている${w.item}や人はいません`) : h('ul', {}, ...rows),
     h('p', { class: 'muted small' }, 'アプリで非公開にしたミュートは、ここには出ません（サイトにも効きません）。'),
   );
 }

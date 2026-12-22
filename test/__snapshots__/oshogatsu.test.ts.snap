@@ -1,0 +1,61 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`夢と運勢 > 公開後に変えてはいけない並び順 1`] = `
+[
+  "omochi",
+  "mikan",
+  "daruma",
+  "koma",
+  "hagoita",
+  "temari",
+  "tako",
+  "otoshidama",
+  "dango",
+  "yutanpo",
+  "pillow",
+  "shooting-star",
+  "fuji",
+  "hawk",
+  "eggplant",
+  "takarabune",
+  "maneki-neko",
+  "purple-ostrich",
+  "golden-sheep",
+  "moon-rabbit",
+  "santa-lost",
+  "broom-rabbit",
+  "giant-mochi",
+  "mikan-mountain",
+  "datemaki-futon",
+  "golden-bell",
+]
+`;
+
+exports[`夢と運勢 > 公開後に変えてはいけない並び順 2`] = `
+[
+  [
+    "daikichi",
+    20,
+  ],
+  [
+    "chukichi",
+    22,
+  ],
+  [
+    "shokichi",
+    20,
+  ],
+  [
+    "kichi",
+    20,
+  ],
+  [
+    "suekichi",
+    15,
+  ],
+  [
+    "usakichi",
+    3,
+  ],
+]
+`;
