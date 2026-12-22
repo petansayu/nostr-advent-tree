@@ -90,6 +90,13 @@ describe('皆勤賞のお祝いの投稿とバッジ', () => {
     expect(p.tags.filter((t) => t[0] === 'p').map((t) => t[1])).toEqual([pk('a'), pk('b')]);
   });
 
+  it('主催者は、お祝いの投稿にだけ載せない（バッジは贈る）', async () => {
+    const { awardsPost, NOT_IN_POST, perfectPeople } = await import('../src/bot/awards');
+    const withOrganizer = { ...att, attendees: [...att.attendees, { pubkey: NOT_IN_POST[0], days: 25, longestStreak: 25, tier: 'perfect' as const }] };
+    expect(awardsPost(config, withOrganizer)).toEqual(awardsPost(config, att));
+    expect(perfectPeople(withOrganizer)).toContain(NOT_IN_POST[0]);
+  });
+
   it('バッジの定義と授与（100人ずつ）', async () => {
     const { badgeDefinitionTags, badgeAwardTagSets } = await import('../src/bot/awards');
     const def = badgeDefinitionTags(config);

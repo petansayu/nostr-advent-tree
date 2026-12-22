@@ -12,10 +12,13 @@ import { POST_TAG } from './posts';
 
 export const perfectPeople = (a: Attendance) => a.attendees.filter((x) => x.tier === 'perfect').map((x) => x.pubkey);
 
+/** お祝いの投稿にだけ載せない人（主催者のぺぇさん本人。バッジと結果画面には入る。ぺぇさん決定 2026-12-23） */
+export const NOT_IN_POST = ['6b6e19ce47a917cbe13a67eeb4053a9b301e78ec991413e7554953088ed62d3b'];
+
 export const awardsPostKey = (config: YearConfig) => `${config.year}:awards`;
 
 export function awardsPost(config: YearConfig, a: Attendance): { content: string; tags: string[][] } {
-  const people = perfectPeople(a);
+  const people = perfectPeople(a).filter((pk) => !NOT_IN_POST.includes(pk));
   const content = [
     `🏅 ${config.title} 皆勤賞`,
     `${a.periodDays}日間、毎日ツリーに飾ってくれた${people.length}人に、皆勤賞を贈ります！`,
