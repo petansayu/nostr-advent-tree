@@ -120,3 +120,6 @@ await img(logo).extract(trim(logo, { left: 0, top: 0, width: logo.w, height: log
 const whole = await sharp(`${RAW}/ogp.png`).resize({ height: 630 }).toBuffer();
 await sharp(`${RAW}/ogp.png`).resize(1200, 630).blur(24).modulate({ brightness: 0.6 }).composite([{ input: whole }]).jpeg({ quality: 88 }).toFile(out(`${PUB}/ogp.jpg`));
 await sharp(`${OUT}/sheep/sleep.png`).resize(180, 180).png({ palette: true }).toFile(`${PUB}/icon.png`);
+// 参加記念バッジ
+const badge = await load('badge');
+for (const [size, name] of [[1024, 'badge'], [256, 'badge-256']] as const) await img(badge).resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png({ compressionLevel: 9 }).toFile(`${PUB}/${name}.png`);

@@ -1,0 +1,48 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`参加記念バッジ > 名前・説明・お知らせの文 1`] = `
+[
+  [
+    "d",
+    "oshogatsu-2027-participant",
+  ],
+  [
+    "name",
+    "もういくつ寝るとお正月 2027 参加記念",
+  ],
+  [
+    "description",
+    "年末年始の『おやすみ大広間』に参加した人に贈られるバッジです。",
+  ],
+  [
+    "image",
+    "https://petansayu.github.io/nostr-advent-tree/oshogatsu/badge.png",
+    "1024x1024",
+  ],
+  [
+    "thumb",
+    "https://petansayu.github.io/nostr-advent-tree/oshogatsu/badge-256.png",
+    "256x256",
+  ],
+]
+`;
+
+exports[`参加記念バッジ > 名前・説明・お知らせの文 2`] = `
+{
+  "content": "「おやすみ大広間」に参加してくれた12人に、参加記念バッジを贈りました！
+いっしょに寝たり、おみくじを引いたりしてくれて、ありがとうございました。
+バッジに対応したアプリで受け取ると、プロフィールに飾れます。
+よい一年になりますように。
+https://petansayu.github.io/nostr-advent-tree/oshogatsu/ #oshogatsu2027",
+  "tags": [
+    [
+      "t",
+      "oshogatsu2027",
+    ],
+    [
+      "oshogatsu-post",
+      "badge",
+    ],
+  ],
+}
+`;
