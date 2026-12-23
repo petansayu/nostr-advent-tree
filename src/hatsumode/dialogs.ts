@@ -140,11 +140,11 @@ export function openYume(store: ShrineStore) {
     const btn = drawButton(store, signer, day, '初夢を見る', err, async () => {
       const y = drawYume(store.ctx.config, signer.pubkey);
       await send(store, signer, YUME_KEY, ['yume', y.id], `${store.ctx.config.title} の初夢（${yumeText(y)}）`);
-      box.replaceChildren(h('div', { class: 'moon', 'aria-hidden': 'true' }, '🌙'), h('p', {}, 'すやすや……'));
+      box.replaceChildren(h('div', { class: 'sleeper', 'aria-hidden': 'true' }, picture('sheep/sleep', '🐑', 150)), h('p', {}, 'すやすや……'));
       await sleep(1500);
       show(y, true);
     });
-    box.append(h('h2', {}, '初夢'), h('div', { class: 'moon', 'aria-hidden': 'true' }, '🌙'), h('p', {}, '今年の初夢を引きます。引けるのは1人1回だけ！'), err, btn);
+    box.append(h('h2', {}, '初夢'), h('div', { class: 'sleeper', 'aria-hidden': 'true' }, picture('sheep/sleep', '🐑', 150)), h('p', {}, '今年の初夢を引きます。引けるのは1人1回だけ！'), err, btn);
   } else return;
   overlay(box);
 }

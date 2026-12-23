@@ -113,7 +113,7 @@ body { background: #5a1f24; }
 .yume-card, .paper { font-family: 'Kaisei Decol', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif; font-weight: 700; }
 
 /* ---- 初夢 ---- */
-.moon { font-size: 72px; line-height: 1.4; }
+.sleeper { display: flex; justify-content: center; margin: 8px 0; }
 .yume-card { width: 100%; max-width: 340px; margin: 0 auto 8px; padding: 18px 14px; border: 4px double #a8741a; border-radius: 8px; background: linear-gradient(135deg, #fbe9ae, #e8b84a 45%, #fff3c4 55%, #dca63a) center / 100% 100% no-repeat; color: #5a1f24; text-align: center; }
 .yume-card.art { padding: 15% 13% 19%; border: none; border-radius: 0; background-color: transparent; }
 .yume-card.art .yume-title { display: none; }
