@@ -8,6 +8,8 @@ import { itemEmoji, whatEmoji, whereEmoji, whoEmoji } from './placeholder';
  */
 const W = 800;
 const H = 1000;
+/** 絵の雰囲気に合わせた字体（2026-12-23 ぺぇさんが選んだ） */
+const FONT = 'Kaisei Decol';
 const SANS = '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif';
 
 const load = (src: string | undefined) =>
@@ -30,16 +32,30 @@ function put(g: CanvasRenderingContext2D, img: HTMLImageElement | null, emoji: s
   g.textBaseline = 'bottom';
   g.fillText(emoji, x + size / 2, bottom);
 }
-/** 幅に入るよう、字の大きさを下げて1行で書く */
-function line(g: CanvasRenderingContext2D, text: string, y: number, size: number, color: string, bold = true, max = W - 180) {
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = color;
-  const set = (s: number) => (g.font = `${bold ? 'bold ' : ''}${s}px ${SANS}`);
+/** 使う字の分だけ、字体を読み込む。読めなければ、端末の字体で書く */
+const loadFont = (text: string) => Promise.race([document.fonts.load(`700 40px "${FONT}"`, text).catch(() => []), new Promise((r) => setTimeout(r, 8000))]);
+
+/** 文字の1ドットの大きさ */
+const DOT = 2;
+/** 幅に入るよう、字の大きさを下げて1行で書く。絵になじむよう、小さく書いてドットにしてから拡大する */
+function line(g: CanvasRenderingContext2D, text: string, y: number, size: number, color: string, max = W - 180) {
+  const c = Object.assign(document.createElement('canvas'), { width: W / DOT, height: Math.ceil((size * 2) / DOT) });
+  const k = c.getContext('2d', { willReadFrequently: true })!;
+  const set = (s: number) => (k.font = `700 ${s / DOT}px "${FONT}", ${SANS}`);
   set(size);
-  const w = g.measureText(text).width;
+  const w = k.measureText(text).width * DOT;
   if (w > max) set(Math.floor((size * max) / w));
-  g.fillText(text, W / 2, y);
+  k.textAlign = 'center';
+  k.textBaseline = 'middle';
+  k.fillText(text, c.width / 2, c.height / 2);
+  const d = k.getImageData(0, 0, c.width, c.height);
+  const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  // 細い線が消えないよう、うすい所も拾う
+  for (let i = 0; i < d.data.length; i += 4) d.data.set([...rgb, d.data[i + 3] >= (size < 40 ? 55 : 90) ? 255 : 0], i);
+  k.putImageData(d, 0, 0);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(c, 0, Math.round(y / DOT) * DOT - c.height, W, c.height * DOT);
+  g.imageSmoothingEnabled = true;
 }
 /** 長い一言は、「、」や「。」のうしろか、まんなかで2行に分ける */
 export function twoLines(text: string): string[] {
@@ -59,7 +75,7 @@ const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((ok, ng) => c.toBlob(
 
 export async function yumeImage(y: Yume, title: string): Promise<Blob> {
   const [a, b, d] = y.art;
-  const [bg, where, who, what] = await Promise.all([load(art('yume-card')), load(art(`where/${a}`)), load(art(`who/${b}`)), load(art(`what/${d}`))]);
+  const [bg, where, who, what] = await Promise.all([load(art('yume-card')), load(art(`where/${a}`)), load(art(`who/${b}`)), load(art(`what/${d}`)), loadFont(`今年の初夢${y.where}${y.who}${y.what}縁起のよさ★☆${title}`)]);
   const [c, g] = start();
   if (bg) g.drawImage(bg, 0, 0, W, H);
   else {
@@ -71,7 +87,7 @@ export async function yumeImage(y: Yume, title: string): Promise<Blob> {
     g.lineWidth = 12;
     g.strokeRect(20, 20, W - 40, H - 40);
   }
-  line(g, '今年の初夢', 182, 32, '#5a1f24', false);
+  line(g, '今年の初夢', 188, 32, '#5a1f24');
   const [px, py, pw, ph] = [118, 208, 564, 376];
   g.save();
   g.beginPath();
@@ -91,14 +107,14 @@ export async function yumeImage(y: Yume, title: string): Promise<Blob> {
   g.strokeStyle = '#a8741a';
   g.lineWidth = 6;
   g.strokeRect(px, py, pw, ph);
-  [y.where, y.who, `${y.what}夢`].forEach((t, i) => line(g, t, 634 + i * 60, 43, '#5a1f24'));
-  line(g, `縁起のよさ ${'★'.repeat(y.stars)}${'☆'.repeat(5 - y.stars)}`, 814, 34, '#b3261e');
-  line(g, title, 855, 24, '#5a1f24', false);
+  [y.where, y.who, `${y.what}夢`].forEach((t, i) => line(g, t, 632 + i * 60, 46, '#5a1f24', W - 240));
+  line(g, `縁起のよさ ${'★'.repeat(y.stars)}${'☆'.repeat(5 - y.stars)}`, 812, 38, '#b3261e');
+  line(g, title, 855, 28, '#5a1f24');
   return toBlob(c);
 }
 
 export async function mikujiImage(m: Mikuji, dateLabel: string, title: string): Promise<Blob> {
-  const [bg, item] = await Promise.all([load(art('mikuji-paper')), load(art(`items/${m.art}`))]);
+  const [bg, item] = await Promise.all([load(art('mikuji-paper')), load(art(`items/${m.art}`)), loadFont(`${dateLabel}${m.text}ラッキーアイテム${m.item}${title}`)]);
   const [c, g] = start();
   // 紙のまわりが透明な絵でも、送り先で黒くならないように塗っておく
   g.fillStyle = '#a8322f';
@@ -111,13 +127,13 @@ export async function mikujiImage(m: Mikuji, dateLabel: string, title: string): 
     g.lineWidth = 6;
     g.strokeRect(62, 62, W - 124, H - 124);
   }
-  line(g, dateLabel, 218, 32, '#c8473f', false);
+  line(g, dateLabel, 218, 36, '#c8302c');
   const lines = twoLines(m.text);
-  lines.forEach((t, i) => line(g, t, 345 + (i - (lines.length - 1) / 2) * 74, 52, '#4a2c1e', true, W - 230));
-  line(g, 'ラッキーアイテム', 484, 30, '#c8473f', false);
+  lines.forEach((t, i) => line(g, t, 345 + (i - (lines.length - 1) / 2) * 74, 54, '#4a2c1e', W - 210));
+  line(g, 'ラッキーアイテム', 484, 38, '#c8302c');
   put(g, item, itemEmoji[m.art], 300, 725, 200);
-  line(g, m.item, 775, 42, '#4a2c1e');
-  line(g, title, 845, 26, '#8a7a66', false);
+  line(g, m.item, 775, 46, '#4a2c1e');
+  line(g, title, 843, 30, '#7a6852');
   return toBlob(c);
 }
 

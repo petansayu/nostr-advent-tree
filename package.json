@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/kaisei-decol": "5.3.2",
     "@fontsource/yuji-boku": "5.3.2",
     "@noble/hashes": "2.0.1",
     "nosskey-iframe": "0.2.1",

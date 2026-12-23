@@ -85,6 +85,7 @@ body { background: #5a1f24; }
 .empty { padding: 30px 0; text-align: center; }
 .empty > * { margin: 0 auto; }
 .kaki-img { display: block; image-rendering: pixelated; }
+.kaki-img.ema { image-rendering: auto; }
 .kaki { padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
 .kaki .kaki-img { filter: drop-shadow(0 3px 0 rgba(40, 16, 10, 0.45)); }
 .kaki.me .by { background: #e8b84a; color: var(--brown); }
@@ -107,6 +108,9 @@ body { background: #5a1f24; }
 .do small { font-weight: normal; font-size: 11px; }
 .do-icon { display: flex; }
 .do.done { background: #5f4a40; border-color: #a08a70; }
+
+/* 初夢のカードとおみくじの紙は、画像と同じ字体にする */
+.yume-card, .paper { font-family: 'Kaisei Decol', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif; font-weight: 700; }
 
 /* ---- 初夢 ---- */
 .moon { font-size: 72px; line-height: 1.4; }

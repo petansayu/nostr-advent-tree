@@ -12,7 +12,7 @@ import { clear, h, overlay, shortNpub, toast } from '../ui/dom';
 import { applyMutes, confirmBox, muteButtons } from '../ui/mute';
 import { openNoteComposer, postNote } from '../ui/share';
 import { art, picture } from './assets';
-import { kakiImage, kakiPicture } from './brush';
+import { kakiImage, kakiPicture, kakiReady } from './brush';
 import { dataUrlBlob, mikujiImage, shareButton, yumeImage } from './card';
 import { GUEST_NAME_MAX, kakiStyles, type KakiStyle } from './config';
 import { BADGE_HOUR, BADGE_LAST_HOUR } from './badge';
@@ -227,7 +227,7 @@ export function openWrite(store: ShrineStore, onDone: (k: KakiStyle) => void) {
   const drawPreview = async () => {
     const n = ++latest;
     const [st, text, design] = [style, cleanText(input.value) || (style === 'ema' ? '願いごと' : '初春'), designOf(signer.pubkey, day)];
-    await kakiImage(st, text, design).catch(() => {});
+    await kakiReady(st, text, design);
     if (n === latest) preview.replaceChildren(kakiPicture(st, text, design));
   };
   const update = () => {

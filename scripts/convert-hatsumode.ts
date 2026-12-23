@@ -97,32 +97,14 @@ async function sheet(name: string, ids: string[], fit: Fit) {
     }),
   );
 }
-/**
- * 絵馬の板。文字が飾りに重ならないよう、まんなかの木目だけの所を伸ばして、書く場所を広げる。
- * 下のすみに飾りのない2枚は、上の飾りを左右でそろえる（そのままだと同じ絵になるため）
- */
+/** 絵馬の板（描き直したもの）。荒くならないよう、元の絵の大きさのまま使う */
 async function ema(name: string, first: number) {
   const i = await load(name);
   const all = { left: 0, top: 0, width: i.w, height: i.h };
   const boxes = halves(i, all, 'y').flatMap((r) => halves(i, r, 'x')).map((b) => trim(i, b));
-  const [W, H, CUT, BAND, ADD] = [156, 142, 84, 10, 18];
+  if (boxes.some((b) => Math.abs(b.width / b.height - 1) > 0.02)) throw new Error('4枚の形がそろっていません');
   await Promise.all(
-    boxes.map(async (b, k) => {
-      const s = await img(i).extract(b).resize(W, H, { fit: 'fill' }).raw().toBuffer();
-      const at = (x: number, y: number) => {
-        const m = W - 1 - x;
-        const sx = y >= (k ? 47 : 44) && ((k === 0 && x >= 93) || (k === 1 && x <= 62)) ? m : x;
-        return s.subarray((y * W + sx) * 4, (y * W + sx) * 4 + 4);
-      };
-      const d = Buffer.alloc(W * (H + ADD) * 4);
-      for (let y = 0; y < H + ADD; y++) {
-        // 木目が切れて見えないよう、折り返しながら伸ばす
-        const t = (y - CUT) % (BAND * 2);
-        const sy = y < CUT ? y : y >= CUT + ADD ? y - ADD : CUT + (t < BAND ? t : BAND * 2 - 1 - t);
-        for (let x = 0; x < W; x++) d.set(at(x, sy), (y * W + x) * 4);
-      }
-      await sharp(d, { raw: { width: W, height: H + ADD, channels: 4 } }).png({ palette: true, colours: 128, compressionLevel: 9 }).toFile(out(`${OUT}/ema/${first + k}.png`));
-    }),
+    boxes.map((b, k) => img(i).extract(b).resize(492, 492, { fit: 'fill' }).png({ palette: true, colours: 128, compressionLevel: 9 }).toFile(out(`${OUT}/ema/${first + k}.png`))),
   );
 }
 /** 透明の背景つきの1枚。まわりの余白を落とす */
@@ -167,7 +149,7 @@ const add = (name: string, f: () => Promise<unknown>) => jobs.push([name, f]);
 const numbered = (name: string, dir: string, sheets: number, fit: Fit) => {
   for (let n = 0; n < sheets; n++) add(`${name}-${n + 1}`, () => sheet(`${name}-${n + 1}`, [0, 1, 2, 3].map((k) => `${dir}/${n * 4 + k}`), fit));
 };
-for (const n of [0, 1]) add(`ema-${n + 1}`, () => ema(`ema-${n + 1}`, n * 4));
+for (const n of [0, 1]) add(`fix-ema-${n + 1}`, () => ema(`fix-ema-${n + 1}`, n * 4));
 numbered('kakizome', 'kakizome', 2, { exact: [96, 232] });
 numbered('who', 'who', 5, { size: 320, square: true });
 numbered('what', 'what', 5, { size: 280, square: true });

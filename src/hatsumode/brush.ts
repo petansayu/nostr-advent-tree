@@ -11,7 +11,7 @@ const INK = [38, 28, 30];
 /** これより薄い所は消す（0〜255）。小さいと線が消えやすいので、低めにする */
 const CUT = 95;
 
-export const SIZE: Record<KakiStyle, { w: number; h: number }> = { ema: { w: 156, h: 160 }, kakizome: { w: 96, h: 232 } };
+export const SIZE: Record<KakiStyle, { w: number; h: number }> = { ema: { w: 164, h: 164 }, kakizome: { w: 96, h: 232 } };
 
 const isEmoji = (g: string) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g);
 const canvas = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -25,23 +25,13 @@ interface Glyph {
   rot?: boolean;
 }
 
-/** 絵馬の下のすみにある飾り（柄ごと）。side の側の幅 w・上端 y より下には書かない */
-const EMA_CORNER: Record<number, { side: 'left' | 'right'; w: number; y: number }> = {
-  2: { side: 'left', w: 54, y: 120 },
-  3: { side: 'right', w: 45, y: 121 },
-  6: { side: 'left', w: 42, y: 121 },
-  7: { side: 'right', w: 45, y: 111 },
-};
+/** 絵馬の上の飾りが終わる高さ（柄ごと）。ここから下に書く */
+const EMA_TOP = [94, 90, 101, 104, 97, 94, 103, 103];
 
-/** 絵馬：横書き。上の飾りの下に、入るいちばん大きい字で置く。下の飾りがある行は、よけて短くする */
+/** 絵馬：横書き。上の飾りの下に、入るいちばん大きい字で置く */
 function layoutEma(g2: CanvasRenderingContext2D, text: string, design: number): Glyph[] {
-  const box = { x: 10, y: 82, w: 136, h: 72 };
-  const corner = EMA_CORNER[design];
-  /** この高さの行に使える左右の範囲 */
-  const span = (bottom: number) => {
-    const hit = corner && bottom > corner.y;
-    return { x0: hit && corner.side === 'left' ? corner.w : box.x, x1: hit && corner.side === 'right' ? SIZE.ema.w - corner.w : box.x + box.w };
-  };
+  const top0 = EMA_TOP[design] ?? 104;
+  const box = { x: 12, y: top0, w: 140, h: 159 - top0 };
   const gs = graphemes(text);
   let last: Glyph[] = [];
   for (const size of [44, 40, 36, 33, 30, 28, 26, 24, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11, 10]) {
@@ -52,14 +42,10 @@ function layoutEma(g2: CanvasRenderingContext2D, text: string, design: number): 
       const top = box.y + (box.h - n * lh) / 2;
       const lines: { g: string; w: number }[][] = [[]];
       let used = 0;
-      const room = () => {
-        const s = span(top + lh * lines.length);
-        return s.x1 - s.x0;
-      };
       for (const g of gs) {
         const w = Math.min(g2.measureText(g).width, box.w);
         // 行の頭に「、。」などを置かない
-        if (used + w > room() && (!/^[、。，．！？!?）」』ー…]$/.test(g) || used + w > room() + size * 0.6)) {
+        if (used + w > box.w && (!/^[、。，．！？!?）」』ー…]$/.test(g) || used + w > box.w + size * 0.6)) {
           lines.push([]);
           used = 0;
         }
@@ -68,12 +54,11 @@ function layoutEma(g2: CanvasRenderingContext2D, text: string, design: number): 
         used += w;
       }
       last = lines.flatMap((l, i) => {
-        const s = span(top + lh * (i + 1));
-        let x = (s.x0 + s.x1 - l.reduce((a, c) => a + c.w, 0)) / 2;
+        let x = box.x + (box.w - l.reduce((a, c) => a + c.w, 0)) / 2;
         return l.map(({ g, w }) => ({ g, x: (x += w) - w / 2, y: top + lh * (i + 0.5), size }));
       });
       // 最後の行が1文字だけになるなら、もう少し小さい字を試す
-      const lonely = lines.length > 1 && lines[lines.length - 1].length === 1 && size > 14;
+      const lonely = lines.length > 1 && lines[lines.length - 1].length === 1 && size > 11;
       if (lines.length <= n && !lonely) return last;
     }
   }
@@ -150,19 +135,25 @@ async function loadFont(text: string) {
   await Promise.race([document.fonts.load('40px "Yuji Boku"', text).catch(() => []), new Promise((r) => setTimeout(r, 8000))]);
 }
 
-async function draw(style: KakiStyle, text: string, design: number): Promise<HTMLCanvasElement> {
+/** 文字は1ドットずつ、絵は scale 倍の細かさで描く */
+async function draw(style: KakiStyle, text: string, design: number, scale: number): Promise<HTMLCanvasElement> {
   const src = art(`${style}/${design}`);
   const [img] = await Promise.all([src ? loadImage(src) : null, loadFont(text)]);
   const { w, h } = SIZE[style];
-  const out = canvas(w, h);
+  const out = canvas(w * scale, h * scale);
   const g = out.getContext('2d')!;
-  g.imageSmoothingEnabled = false;
+  g.scale(scale, scale);
+  g.imageSmoothingEnabled = style === 'ema';
+  g.imageSmoothingQuality = 'high';
   if (img) g.drawImage(img, 0, 0, w, h);
   else drawBase(g, style, design);
 
-  const ink = canvas(w, h);
+  const glyphs = style === 'ema' ? layoutEma(g, text, design) : layoutKakizome(text);
+  // 絵馬の小さい字は、線が欠けて読みにくいので、細かいドットで書く
+  const fine = style === 'ema' && glyphs.some((t) => t.size < 22) ? (scale % 2 ? scale : 2) : 1;
+  const ink = canvas(w * fine, h * fine);
   const k = ink.getContext('2d', { willReadFrequently: true })!;
-  const glyphs = style === 'ema' ? layoutEma(k, text, design) : layoutKakizome(text);
+  k.scale(fine, fine);
   const put = (c: CanvasRenderingContext2D, t: Glyph) => {
     c.save();
     c.translate(Math.round(t.x), Math.round(t.y));
@@ -174,33 +165,32 @@ async function draw(style: KakiStyle, text: string, design: number): Promise<HTM
     c.restore();
   };
   for (const t of glyphs) if (!isEmoji(t.g)) put(k, t);
-  const data = k.getImageData(0, 0, w, h);
+  const data = k.getImageData(0, 0, ink.width, ink.height);
   for (let i = 0; i < data.data.length; i += 4) {
     const on = data.data[i + 3] >= CUT;
     data.data.set([...INK, on ? 255 : 0], i);
   }
   k.putImageData(data, 0, 0);
-  g.drawImage(ink, 0, 0);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(ink, 0, 0, w, h);
   // 絵文字は色が大事なので、そのまま重ねる
   for (const t of glyphs) if (isEmoji(t.g)) put(g, { ...t, size: Math.round(t.size * 0.85) });
   return out;
 }
 
 const cache = new Map<string, Promise<string>>();
+/** 並べて見せるときの細かさ。画面の細かさに合わせる（2倍か3倍） */
+const VIEW = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
+
 /** 作品の画像（data URL）。scale は1ドットの大きさ */
 export function kakiImage(style: KakiStyle, text: string, design: number, scale = 1): Promise<string> {
   const key = `${style}:${design}:${scale}:${text}`;
   let p = cache.get(key);
   if (!p) {
-    p = draw(style, text, design).then((c) => {
+    p = draw(style, text, design, scale).then((c) => {
       // 書体が間に合わなかったら、次に開いたときに描き直す
       if (!document.fonts.check('40px "Yuji Boku"', text)) cache.delete(key);
-      if (scale === 1) return c.toDataURL();
-      const big = canvas(c.width * scale, c.height * scale);
-      const g = big.getContext('2d')!;
-      g.imageSmoothingEnabled = false;
-      g.drawImage(c, 0, 0, big.width, big.height);
-      return big.toDataURL();
+      return c.toDataURL();
     });
     p.catch(() => cache.delete(key));
     cache.set(key, p);
@@ -209,8 +199,12 @@ export function kakiImage(style: KakiStyle, text: string, design: number, scale 
   return p;
 }
 
+const viewScale = (style: KakiStyle) => (style === 'ema' ? VIEW : 1);
+/** 画面で見せる画像ができるまで待つ */
+export const kakiReady = (style: KakiStyle, text: string, design: number) => kakiImage(style, text, design, viewScale(style)).catch(() => {});
+
 /** 作品の img。画像ができるまでは空の枠 */
-export function kakiPicture(style: KakiStyle, text: string, design: number, scale = 1, view = 1): HTMLImageElement {
+export function kakiPicture(style: KakiStyle, text: string, design: number, scale = viewScale(style), view = 1): HTMLImageElement {
   const { w, h } = SIZE[style];
   const img = document.createElement('img');
   img.className = `kaki-img ${style}`;
