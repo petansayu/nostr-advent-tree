@@ -17,7 +17,7 @@ const nameOf = (pk: string) => cachedProfile(pk)?.name || shortNpub(npubEncode(p
 const words = (store: Store) => store.ctx.config.words ?? { item: '飾り', place: 'ツリー' };
 
 /** 確認の画面。OK なら true */
-function confirmBox(title: string, lines: string[], okLabel: string): Promise<boolean> {
+export function confirmBox(title: string, lines: string[], okLabel: string): Promise<boolean> {
   return new Promise((resolve) => {
     let answered = false;
     const done = (v: boolean) => {
@@ -45,7 +45,7 @@ function confirmBox(title: string, lines: string[], okLabel: string): Promise<bo
 }
 
 /** 書き込んで、サイトに反映する */
-async function apply(store: Store, change: { add?: MuteTag; remove?: MuteTag }, doneText: string): Promise<boolean> {
+export async function applyMutes(store: Store, change: { add?: MuteTag; remove?: MuteTag }, doneText: string): Promise<boolean> {
   const signer = store.signer;
   if (!isOrganizer(signer)) return false;
   const waiting = toastStay(signer!.method === 'nsec' ? '送信しています…' : '署名を待っています…');
@@ -78,11 +78,11 @@ export function muteButtons(store: Store, d: Decoration): HTMLElement | null {
   const w = words(store);
   const one = async () => {
     const ok = await confirmBox(`この${w.item}を消しますか？`, [`${who} さんの ${formatJa(d.date)} の${w.item}を、${w.place}から消します（${w.item}の数にも入らなくなります）。`, 'メッセージを直されても、消えたままです。あとで「ミュートの一覧」から戻せます。'], '消す');
-    if (ok && (await apply(store, { add: ['a', decorationAddr(d.event.kind, d.pubkey, dTag)] }, `${w.item}を消しました`))) closeAllOverlays();
+    if (ok && (await applyMutes(store, { add: ['a', decorationAddr(d.event.kind, d.pubkey, dTag)] }, `${w.item}を消しました`))) closeAllOverlays();
   };
   const all = async () => {
     const ok = await confirmBox(`この人の${w.item}をすべて消しますか？`, [`${who} さんの${w.item}を、すべての日について${w.place}から消します（これから付ける${w.item}も出なくなります）。`, '企画用アカウントのミュートにも入ります。あとで「ミュートの一覧」から戻せます。'], 'すべて消す');
-    if (ok && (await apply(store, { add: ['p', d.pubkey] }, `${who} さんをミュートしました`))) closeAllOverlays();
+    if (ok && (await applyMutes(store, { add: ['p', d.pubkey] }, `${who} さんをミュートしました`))) closeAllOverlays();
   };
   return h(
     'div',
@@ -113,7 +113,7 @@ export async function openMuteList(store: Store) {
 
   const unmute = async (tag: MuteTag, label: string) => {
     const ok = await confirmBox('ミュートを外しますか？', [`${label} を、${w.place}に戻します。`], '外す');
-    if (ok && (await apply(store, { remove: tag }, 'ミュートを外しました'))) {
+    if (ok && (await applyMutes(store, { remove: tag }, 'ミュートを外しました'))) {
       close();
       openMuteList(store);
     }

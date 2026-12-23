@@ -1,0 +1,27 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ゆるゆる初詣のお知らせ > 確認済みの文面（4回分） 1`] = `
+"「ゆるゆる初詣」がはじまりました！
+今年の初夢を引いて、おみくじを引いて、絵馬か書き初めを飾れます。
+初夢は1人1回、おみくじと絵馬・書き初めは1日1回。
+Nostrのアカウントがなくても、名前だけで参加できます。
+1/15まで、いつでもふらっとお参りにどうぞ。
+https://petansayu.github.io/nostr-advent-tree/hatsumode/ #hatsumode2027
+
+今日は七草がゆの日。
+ゆるゆる初詣の境内にも、大きなお鍋が出ています。
+ここまでにお参りした人は34人、飾られた作品は120枚。
+おなかを休めながら、のんびりどうぞ。
+https://petansayu.github.io/nostr-advent-tree/hatsumode/ #hatsumode2027
+
+今日は鏡開き。境内でおしるこをふるまっています。
+飾られた絵馬と書き初めは120枚になりました。
+1/15の夜は、みんなの作品を焚き上げる「どんど焼き」です。
+https://petansayu.github.io/nostr-advent-tree/hatsumode/ #hatsumode2027
+
+どんど焼きがはじまりました。
+みんなの絵馬と書き初め120枚が、煙といっしょに空へのぼっていきます。
+お参りは、明日の朝4:59まで。作品はこのあともページで見られます。
+今年もいい年になりますように。
+https://petansayu.github.io/nostr-advent-tree/hatsumode/ #hatsumode2027"
+`;

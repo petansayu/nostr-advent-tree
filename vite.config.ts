@@ -31,12 +31,15 @@ export default defineConfig({
   plugins: [csp()],
   build: {
     target: 'es2022',
+    // 書体は、小さくてもファイルのまま出す（中に埋め込むと、上の font-src 'self' で止められる）
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     modulePreload: { polyfill: false },
     rollupOptions: {
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
         y2026: resolve(import.meta.dirname, '2026/index.html'),
         oshogatsu: resolve(import.meta.dirname, 'oshogatsu/index.html'),
+        hatsumode: resolve(import.meta.dirname, 'hatsumode/index.html'),
       },
     },
   },

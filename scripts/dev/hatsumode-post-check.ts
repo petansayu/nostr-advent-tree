@@ -1,0 +1,65 @@
+/**
+ * お知らせの投稿を、このPCの仮のリレーと使い捨ての鍵で最初から最後まで試す（本物のリレーには何も送らない）。
+ *   npx tsx scripts/dev/hatsumode-post-check.ts
+ */
+import { spawn } from 'node:child_process';
+import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
+import { nsecEncode } from 'nostr-tools/nip19';
+import { WebSocketServer } from 'ws';
+import config from '../../src/hatsumode/config';
+import { kakiKey } from '../../src/hatsumode/core';
+import { buildShrinePost, SHRINE_POST_TAG } from '../../src/hatsumode/posts';
+
+const PORT = 7449;
+type Ev = ReturnType<typeof finalizeEvent>;
+type Filter = { kinds: number[]; authors?: string[]; since?: number };
+const saved: Ev[] = [];
+const jst = (s: string) => Date.parse(`${s}:00+09:00`) / 1000;
+// 3人が 1/2 に飾り、そのうち1人が 1/3 にも飾った
+const people = [1, 2, 3].map(() => generateSecretKey());
+const write = (sk: Uint8Array, date: string) =>
+  saved.push(finalizeEvent({ kind: config.kind, created_at: jst(`${date}T20:30`), content: '家内安全', tags: [['d', `${config.dPrefix}:${kakiKey(date)}`], ['t', config.tTag], ['style', 'ema']] }, sk));
+people.forEach((sk) => write(sk, '2027-01-02'));
+write(people[0], '2027-01-03');
+
+const wss = new WebSocketServer({ port: PORT });
+wss.on('connection', (ws) =>
+  ws.on('message', (m) => {
+    const [type, a, ...rest] = JSON.parse(String(m));
+    if (type === 'EVENT') {
+      saved.push(a);
+      ws.send(JSON.stringify(['OK', a.id, true, '']));
+    } else if (type === 'REQ') {
+      const hit = saved.filter((e) => (rest as Filter[]).some((f) => f.kinds.includes(e.kind) && (!f.authors || f.authors.includes(e.pubkey)) && (!f.since || e.created_at >= f.since)));
+      for (const e of hit) ws.send(JSON.stringify(['EVENT', a, e]));
+      ws.send(JSON.stringify(['EOSE', a]));
+    }
+  }),
+);
+const nsec = nsecEncode(generateSecretKey());
+const run = (args: string[]) =>
+  new Promise<{ code: number | null; out: string }>((done) => {
+    const p = spawn(process.execPath, ['--import', 'tsx', 'scripts/hatsumode-post.ts', ...args], { env: { ...process.env, NOSTR_NSEC: nsec } });
+    let out = '';
+    p.stdout.on('data', (d) => (out += d));
+    p.stderr.on('data', (d) => (out += d));
+    p.on('close', (code) => done({ code, out }));
+  });
+const posts = () => saved.filter((e) => e.kind === 1);
+const check = (name: string, ok: boolean, detail = '') => {
+  console.log(`${ok ? 'OK ' : 'NG '} ${name}${ok ? '' : `\n${detail}`}`);
+  if (!ok) process.exitCode = 1;
+};
+const L = `--local=${PORT}`;
+let r = await run([L, '--now=2027-01-07T12:00']);
+check('1/7 12:00 に投稿する（3人・4枚）', r.code === 0 && posts().length === 1 && posts()[0].content === buildShrinePost(config, '2027-01-07', { people: 3, works: 4 }), r.out);
+check('印のタグが付く', !!posts()[0]?.tags.some((t) => t[0] === SHRINE_POST_TAG && t[1] === '2027-01-07'));
+r = await run([L, '--now=2027-01-07T12:30']);
+check('12:30 の予備の回では、もう投稿しない', r.code === 0 && posts().length === 1 && r.out.includes('投稿済み'), r.out);
+const [a, b, c] = await Promise.all([run([L, '--now=2027-01-11T11:59']), run([L, '--now=2027-01-15T18:00']), run(['--now=2027-01-11T12:00'])]);
+check('時間の前は投稿しない', a.code === 0 && a.out.includes('何もしません'), a.out);
+check('1/15 18:00 に投稿する（4枚）', posts().length === 2 && posts()[1].content === buildShrinePost(config, '2027-01-15', { people: 3, works: 4 }), b.out);
+check('本物のリレーあてに、時刻を変えた投稿はできない', c.code === 1, c.out);
+check('秘密鍵がログに出ない', ![r, a, b, c].some((x) => x.out.includes(nsec)));
+wss.close();
+process.exit(process.exitCode ?? 0);

@@ -1,0 +1,169 @@
+/* ゆるゆる初詣。style.css（ツリー）の上に重ねる */
+body { background: #5a1f24; }
+.app { image-rendering: auto; background: linear-gradient(#a8322f, #5a1f24 700px); }
+.pix, .logo-img { display: block; object-fit: contain; image-rendering: auto; }
+.ph { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.logo-text { color: #ffe08a; font-size: 40px; }
+.link { color: #ffe9b8; }
+
+.face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff8ea;
+  color: var(--brown);
+  border: 2px solid var(--brown);
+  font-size: 16px;
+}
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
+.userbar .face { width: 24px; height: 24px; font-size: 12px; }
+
+/* ---- 境内 ---- */
+.scene {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  margin: 0 -16px;
+  overflow: hidden;
+  border-block: 4px solid #e8b84a;
+  background: linear-gradient(#f9d57e, #f29a6a 55%, #e9dcc0 55%, #cdb894) center / cover no-repeat;
+}
+.scene.fire { background: linear-gradient(#1b1a44, #6a2c4a 55%, #6b5442 55%, #3d2e28) center / cover no-repeat; }
+.scene .sun { position: absolute; left: 50%; top: 6%; width: 30%; aspect-ratio: 1; margin-left: -15%; border-radius: 50%; background: #e8402e; box-shadow: 0 0 0 16px rgba(255, 244, 190, 0.45); }
+.scene.fire .sun { background: #f7edc0; box-shadow: none; width: 12%; left: 82%; }
+.scene .curtain { position: absolute; inset: 0 0 auto; height: 9%; background: repeating-linear-gradient(90deg, #fff 0 24px, #d23a34 24px 48px); }
+.hall-ph { position: absolute; left: 30%; width: 40%; bottom: 40%; height: 32%; }
+.hall-ph .roof { position: absolute; inset: 0 -14% 52%; background: #e8b84a; clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
+.hall-ph .body { position: absolute; inset: 48% 0 0; background: repeating-linear-gradient(90deg, #a3302c 0 6px, #fbe7b4 6px 20px); }
+.torii i { position: absolute; background: #d23a34; }
+.torii i:nth-child(1) { left: 14%; width: 72%; top: 30%; height: 6%; }
+.torii i:nth-child(2) { left: 20%; width: 60%; top: 42%; height: 4%; }
+.torii i:nth-child(3) { left: 22%; width: 5%; top: 34%; bottom: 10%; }
+.torii i:nth-child(4) { right: 22%; width: 5%; top: 34%; bottom: 10%; }
+.prop { position: absolute; container-type: inline-size; }
+.prop img { width: 100%; height: auto; }
+.prop .ph { width: 100%; font-size: 72cqw; }
+.scene-sheep { position: absolute; left: 4%; bottom: 3%; }
+.bonfire { position: absolute; left: 50%; bottom: 4%; margin-left: -48px; animation: flicker 0.5s steps(2) infinite; transform-origin: bottom; }
+@keyframes flicker { 50% { transform: scale(1.06, 0.96); } }
+.burning { position: absolute; bottom: 6%; opacity: 0; animation: burn 13s linear infinite; }
+.burning img { width: 58px; height: auto; }
+.burning.kakizome img { width: 34px; }
+@keyframes burn {
+  0% { opacity: 0; transform: translateY(0) rotate(-6deg); }
+  10% { opacity: 1; }
+  60% { opacity: 1; filter: none; }
+  90%, 100% { opacity: 0; transform: translateY(-230px) rotate(10deg); filter: sepia(1) brightness(1.8); }
+}
+
+.visitors { text-align: center; font-size: clamp(12px, 3.7vw, 14px); margin: 10px 0; }
+.visitors strong { font-size: 20px; color: #ffe08a; }
+.visitors .fire-title { display: block; font-size: 26px; }
+.visitors .fire-note { display: block; margin-bottom: 6px; }
+
+/* ---- バッジの窓口 ---- */
+.badge-window { margin: 0 0 12px; text-align: center; }
+.badge-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 3px 16px 3px 6px; border: 2px solid #e8b84a; border-radius: 26px; background: rgba(60, 18, 20, 0.7); color: var(--cream); font: inherit; font-size: 14px; cursor: pointer; }
+.badge-btn small { color: #ffe08a; font-size: 11px; }
+.badge-img { display: block; margin: 8px auto; }
+.gacha .big-label { color: #b3261e; }
+
+/* ---- 作品 ---- */
+.gallery { margin: 0 -16px; background: #7a4526; min-height: 320px; }
+.tabs { display: flex; background: #4a2418; }
+.tab { flex: 1; min-height: 46px; border: none; background: none; color: var(--cream); font: inherit; font-size: 15px; cursor: pointer; }
+.tab.on { background: #e8b84a; color: var(--brown); font-weight: bold; }
+.filter { min-height: 32px; padding: 4px 12px; text-align: right; }
+.filter .link { min-height: 28px; }
+.wall { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 12px; padding: 4px 8px 20px; }
+.wall.yume { flex-direction: column; align-items: center; }
+.empty { padding: 30px 0; text-align: center; }
+.empty > * { margin: 0 auto; }
+.kaki-img { display: block; image-rendering: pixelated; }
+.kaki { padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
+.kaki .kaki-img { filter: drop-shadow(0 3px 0 rgba(40, 16, 10, 0.45)); }
+.kaki.me .by { background: #e8b84a; color: var(--brown); }
+.kaki.flash { animation: pop 0.6s; }
+.by { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 156px; margin: 5px auto 0; padding: 2px 6px; border-radius: 10px; background: rgba(40, 20, 16, 0.75); font-size: 11px; }
+.kaki:has(.kakizome) .by { max-width: 96px; }
+.by .face { width: 18px; height: 18px; font-size: 9px; border-width: 1px; }
+.by-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more { text-align: center; padding: 0 0 20px; }
+
+/* ---- ゲスト ---- */
+.face.guest { background: #ffe9b8; }
+.joins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.joins .btn { padding: 14px 4px; font-size: 16px; }
+
+/* ---- 下のボタン ---- */
+.action { background: rgba(60, 18, 20, 0.95); border-top-color: #e8b84a; }
+.dos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.do { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 78px; padding: 6px 2px; border: 2px solid #ffe08a; border-radius: 8px; background: #d23a34; color: #fff; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; }
+.do small { font-weight: normal; font-size: 11px; }
+.do-icon { display: flex; }
+.do.done { background: #5f4a40; border-color: #a08a70; }
+
+/* ---- 初夢 ---- */
+.moon { font-size: 72px; line-height: 1.4; }
+.yume-card { width: 100%; max-width: 340px; margin: 0 auto 8px; padding: 18px 14px; border: 4px double #a8741a; border-radius: 8px; background: linear-gradient(135deg, #fbe9ae, #e8b84a 45%, #fff3c4 55%, #dca63a) center / 100% 100% no-repeat; color: #5a1f24; text-align: center; }
+.yume-card.art { padding: 15% 13% 19%; border: none; border-radius: 0; background-color: transparent; }
+.yume-card.art .yume-title { display: none; }
+.yume-card.art p { font-size: 18px; }
+.yume-card.s5 { box-shadow: 0 0 0 3px #fff3c4, 0 0 18px 5px rgba(255, 224, 120, 0.9); }
+.yume-pic { position: relative; container-type: inline-size; aspect-ratio: 3 / 2; margin: 6px 0; overflow: hidden; border: 3px solid #a8741a; border-radius: 4px; background: linear-gradient(hsl(var(--hue, 0) 60% 72%), hsl(var(--hue, 0) 45% 45%)) center / cover; }
+.yume-pic > span { position: absolute; }
+.yume-pic img { width: 100%; height: auto; }
+.yume-where { left: 50%; top: 4%; margin-left: -20cqw; width: 40cqw; font-size: 34cqw; opacity: 0.55; }
+.yume-who { left: 7%; bottom: 5%; width: 40%; }
+.yume-what { right: 7%; bottom: 5%; width: 34%; }
+.yume-who .ph { width: 100%; font-size: 28cqw; }
+.yume-what .ph { width: 100%; font-size: 22cqw; }
+.yume-title { font-size: 13px; }
+.yume-card p { margin: 8px 0; font-size: 20px; font-weight: bold; line-height: 1.55; }
+.yume-card p span { text-wrap: balance; word-break: auto-phrase; display: block; }
+.yume-stars { color: #b3261e; font-size: 18px; letter-spacing: 2px; }
+.yume-stars small { display: block; color: #5a1f24; font-size: 11px; letter-spacing: 0; }
+.yume-item { width: 100%; max-width: 340px; }
+.yume-item .yume-card { padding: 14px; margin-bottom: 4px; }
+.yume-item .yume-card.art { padding: 15% 13% 18%; }
+.yume-item .yume-title { display: none; }
+.yume-item .yume-pic { margin-top: 0; }
+.yume-item .yume-card p { font-size: 16px; margin: 4px 0; }
+.reveal-lines p span, .reveal-lines .yume-stars { animation: line-in 0.6s ease-out backwards; }
+.reveal-lines p span:nth-child(1) { animation-delay: 0.3s; }
+.reveal-lines p span:nth-child(2) { animation-delay: 1.1s; }
+.reveal-lines p span:nth-child(3) { animation-delay: 1.9s; }
+.reveal-lines .yume-stars { animation-delay: 2.8s; }
+@keyframes line-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* ---- おみくじ ---- */
+.omikuji-pot { display: flex; justify-content: center; margin: 12px 0; }
+.omikuji-pot.turning { animation: shake 0.15s infinite; }
+.paper { max-width: 260px; margin: 0 auto 12px; padding: 26px 20px; border: 4px double var(--red); background: #fffdf5 center / 100% 100% no-repeat; }
+.paper.art { max-width: 290px; padding: 66px 34px 50px; border: none; background-color: transparent; }
+.paper-date { font-size: 13px; color: var(--red); }
+.paper-text { text-wrap: balance; word-break: auto-phrase; margin: 14px 0; font-size: 21px; font-weight: bold; line-height: 1.6; }
+.paper-item { padding-top: 12px; border-top: 1px dashed var(--red); font-size: 16px; }
+.paper-item > .pix, .paper-item > .ph { margin: 6px auto; }
+.paper-item { display: flex; flex-direction: column; align-items: center; }
+.paper-item small { display: block; font-size: 11px; color: var(--red); }
+
+/* ---- 書く ---- */
+.style-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.style-tabs .btn { padding: 8px 2px; font-size: 12px; }
+.preview { display: flex; align-items: center; justify-content: center; min-height: 240px; margin: 10px 0; padding: 4px; border-radius: 6px; background: #7a4526; }
+.preview.sample .kaki-img { opacity: 0.45; }
+.preview.big { padding: 12px 4px; }
+.preview.big .kaki-img { max-width: 100%; height: auto; }
+.kaki-text { word-break: break-word; }
+.gacha .author { justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bonfire, .burning, .reveal-lines * { animation: none !important; }
+  .burning { opacity: 1; bottom: 34%; }
+}

@@ -1,0 +1,45 @@
+name: Hatsumode badge (ゆるゆる初詣の参加記念バッジ)
+
+# ぺぇさんのPCのタスク スケジューラ（NostrHatsumode-Badge）が、scripts/pc/trigger.ps1 -Job hatsumode-badge から動かす。
+#   2027-01-02〜15 の毎晩 21:00・21:30、2027-01-16 9:00・9:30（日本時間）
+# サイトの窓口で申し込んだ人だけに贈る。何回動かしても、同じ人に2回贈らない。投稿はしない。
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '送らずに中身だけ確かめる'
+        type: boolean
+        default: true
+      now:
+        description: '「今」の日時 2027-01-02T21:00（中身の確認のときだけ。空なら今）'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hatsumode-badge
+  cancel-in-progress: false
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Badge
+        env:
+          NOSTR_NSEC: ${{ secrets.NOSTR_NSEC }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NOW: ${{ inputs.now }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
+          if [ -n "$NOW" ]; then args+=("--now=$NOW"); fi
+          npx tsx scripts/hatsumode-badge.ts "${args[@]}"

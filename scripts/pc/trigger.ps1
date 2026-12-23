@@ -7,9 +7,11 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job badge   … 皆勤賞のバッジ（12/26 9:00 に1回だけ。お祝いの投稿は送らない）
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job oshogatsu … おやすみ大広間のお知らせ（1日1回）
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job oshogatsu-badge … おやすみ大広間の参加記念バッジ（1/2 9:00）
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job hatsumode … ゆるゆる初詣のお知らせ（1/2・1/7・1/11・1/15）
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pc\trigger.ps1 -Job hatsumode-badge … ゆるゆる初詣の参加記念バッジ（毎晩21時。申し込んだ人だけ）
 #
 # 記録は logs\pc-trigger.log に残る。
-param([ValidateSet('post', 'screenshot', 'badge', 'oshogatsu', 'oshogatsu-badge')][string]$Job = 'post')
+param([ValidateSet('post', 'screenshot', 'badge', 'oshogatsu', 'oshogatsu-badge', 'hatsumode', 'hatsumode-badge')][string]$Job = 'post')
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -30,6 +32,8 @@ try {
   if ($Job -eq 'badge') { $wf = 'awards.yml'; $wfArgs = @('-f', 'what=badge', '-f', 'dry_run=false'); $label = '皆勤賞のバッジ' }
   elseif ($Job -eq 'oshogatsu') { $wf = 'oshogatsu-post.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = 'おやすみ大広間のお知らせ' }
   elseif ($Job -eq 'oshogatsu-badge') { $wf = 'oshogatsu-badge.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = 'おやすみ大広間の参加記念バッジ' }
+  elseif ($Job -eq 'hatsumode') { $wf = 'hatsumode-post.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = 'ゆるゆる初詣のお知らせ' }
+  elseif ($Job -eq 'hatsumode-badge') { $wf = 'hatsumode-badge.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = 'ゆるゆる初詣の参加記念バッジ' }
   else { $wf = 'daily-post.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = '自動投稿' }
   $before = (& gh run list -R $R --workflow $wf --limit 1 --json databaseId -q '.[0].databaseId')
   & gh workflow run $wf -R $R @wfArgs
