@@ -11,6 +11,7 @@ import { cachedProfile, fetchProfiles } from './nostr/profiles';
 import { fetchAllEvents, fetchMuted, subscribeNew } from './nostr/relays';
 import { isOrganizer, setAllowedKinds, setOrganizer } from './nostr/signer';
 import { openMuteList } from './ui/mute';
+import { myDecorations, openMyList } from './ui/mylist';
 import { Store } from './store';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
@@ -115,6 +116,9 @@ export function start(config: YearConfig, root: HTMLElement) {
     if (g.next && phase === 'during') progress.append(h('div', { class: 'muted' }, `「${g.next.stage.name}」まであと ${g.next.remaining} 個`));
   };
 
+  /** 自分の「これまでの飾り」。まだ1つもなければ出さない */
+  const myListButton = () => (store.signer && myDecorations(store).length ? h('button', { class: 'btn', onclick: () => openMyList(store) }, 'これまでの飾り') : '');
+
   const renderAction = () => {
     clear(action);
     clearInterval(countdownTimer);
@@ -142,6 +146,7 @@ export function start(config: YearConfig, root: HTMLElement) {
         h('div', { class: 'big-label' }, 'ご参加ありがとう！'),
         h('p', {}, `${store.total}個の飾りで、ツリーが完成しました`),
         snap || !store.loaded ? '' : h('button', { class: 'btn primary', onclick: () => openResults() }, '結果を見る'),
+        snap || !store.loaded ? '' : h('div', { class: 'row' }, store.signer ? myListButton() : h('button', { class: 'btn', onclick: () => openLogin(store) }, 'ログインして自分の飾りを見る')),
       );
       return;
     }
@@ -155,7 +160,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     }
     const mine = store.myDecoration(t);
     if (!mine) {
-      action.append(h('button', { class: 'btn primary big', onclick: () => openGacha(store, afterDecorate) }, '今日のガチャを引く'));
+      action.append(h('button', { class: 'btn primary big', onclick: () => openGacha(store, afterDecorate) }, '今日のガチャを引く'), h('div', { class: 'row' }, myListButton()));
       return;
     }
     action.append(
@@ -166,6 +171,7 @@ export function start(config: YearConfig, root: HTMLElement) {
         { class: 'row' },
         h('button', { class: 'btn', onclick: () => openTierZoom(store, visibleTiers(store) - 1, mine.pubkey) }, '自分の飾りを見る'),
         h('button', { class: 'btn', onclick: () => openEdit(store, () => {}) }, 'メッセージを直す'),
+        myListButton(),
       ),
     );
   };
