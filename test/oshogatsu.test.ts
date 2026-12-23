@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import tree from '../src/config/2026';
 import { makeCtx } from '../src/core/context';
 import { checkEvent, optsFor } from '../src/core/validate';
-import config, { fortunes, NEW_YEAR } from '../src/oshogatsu/config';
+import config, { fortunes, NEW_YEAR, peeusaSpots } from '../src/oshogatsu/config';
 import { canDrawOmikuji, checkOne, collect, drawDream, drawFortune, isNewYear, nightsUntil, propsAt, sleepableNight, sleepsLeft } from '../src/oshogatsu/core';
 
 const jst = (s: string) => Date.parse(`${s}+09:00`) / 1000;
@@ -119,5 +119,12 @@ describe('記録の判定', () => {
     const t = makeCtx(tree, '');
     const s = ev('2026-12-26', [dream('2026-12-26')], '2026-12-26T21:00:00');
     expect(typeof checkEvent(t, s, optsFor(t, late, none))).toBe('string');
+  });
+});
+
+describe('ぺぇうさ探し', () => {
+  it('どの夜にも1匹ずつ。入れ替える飾りは、その夜の部屋にある', () => {
+    expect(peeusaSpots.map((s) => s.night)).toEqual(['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', NEW_YEAR]);
+    for (const s of peeusaSpots) if (s.replaces) expect(propsAt(s.night).map((p) => p.id)).toContain(s.replaces);
   });
 });

@@ -107,6 +107,22 @@ body {
   width: 100%;
   font-size: 80cqw;
 }
+.peeusa {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 小さい画面でも押しやすいように、押せる範囲を少し広げる */
+.peeusa::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.peeusa.hop {
+  animation: hop 0.35s ease-in-out 2;
+}
 .tabs {
   display: flex;
   background: #5a3420;
@@ -419,6 +435,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .dream,
   .sheep-run > *,
+  .peeusa,
   .zzz span {
     animation: none !important;
   }

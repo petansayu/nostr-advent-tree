@@ -107,6 +107,14 @@ await Promise.all([
   sheet('sheep', ['stand', 'jump', 'sleep', 'newyear'].map((x) => `sheep/${x}`), 256, true),
   sheet('omikuji', ['box', 'shake', 'folded'].map((x) => `omikuji/${x}`).concat('omikuji/paper'), 480, false),
 ]);
+// ぺぇうさ（48×48 のドット絵）。余白を切り、ほかの飾りと同じくなめらかに縮めても崩れないよう、4倍にしておく
+await Promise.all(
+  ['futon', 'shoji', 'kadomatsu', 'mikan', 'kotatsu', 'omikuji'].map(async (id) => {
+    const i = await load(`peeusa/peeusa-${id}`);
+    const b = trim(i, { left: 0, top: 0, width: i.w, height: i.h });
+    await img(i).extract(b).resize(b.width * 4, b.height * 4, { kernel: 'nearest' }).png({ palette: true, compressionLevel: 9 }).toFile(out(`${OUT}/peeusa/${id}.png`));
+  }),
+);
 await scene('room-night', 'room-night', 1200);
 await scene('room-newyear', 'room-newyear', 1200);
 // 1/1 に初めて開いたときの演出：窓の景色と、その上で開く障子（左右）

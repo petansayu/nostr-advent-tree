@@ -114,6 +114,27 @@ export const props: Prop[] = [
   { id: 'soba', name: '年越しそば', emoji: '🍜', from: '2026-12-31', x: 74, y: 0, w: 8 },
 ];
 
+/** ぺぇうさのかくれ場所。その夜の部屋にだけいる */
+export interface PeeusaSpot {
+  night: string;
+  /** assets/peeusa/<id>.png */
+  id: string;
+  /** この飾りの代わりに置く（なければ、いちばん手前に足す） */
+  replaces?: string;
+  x: number;
+  y: number;
+  w: number;
+}
+export const peeusaSpots: PeeusaSpot[] = [
+  { night: '2026-12-26', id: 'futon', x: 9, y: 1, w: 17 },
+  { night: '2026-12-27', id: 'shoji', x: 5, y: 6, w: 17 },
+  { night: '2026-12-28', id: 'kadomatsu', replaces: 'kadomatsu', x: 1, y: 0, w: 15 },
+  { night: '2026-12-29', id: 'mikan', x: 61, y: 0, w: 12 },
+  { night: '2026-12-30', id: 'futon', x: 60, y: 0, w: 15 },
+  { night: '2026-12-31', id: 'kotatsu', replaces: 'kotatsu', x: 40, y: 0, w: 19 },
+  { night: NEW_YEAR, id: 'omikuji', x: 19, y: 0, w: 10 },
+];
+
 /** 絵が入るまでの仮の見た目 */
 export const dreamEmoji: Record<string, string> = {
   omochi: '🍘', mikan: '🍊', daruma: '👹', koma: '🌀', hagoita: '🏸', temari: '🏐', tako: '🪁', otoshidama: '🧧', dango: '🍡',

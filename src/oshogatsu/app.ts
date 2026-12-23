@@ -13,9 +13,10 @@ import { clear, h } from '../ui/dom';
 import { openLogin } from '../ui/login';
 import { openMuteList } from '../ui/mute';
 import { art, dreamPicture, picture } from './assets';
-import { NEW_YEAR } from './config';
+import { NEW_YEAR, peeusaSpots } from './config';
 import { canDrawOmikuji, futonOf, isNewYear, makeClock, nightsUntil, omikujiEnd, openAt, propsAt, sleepableNight, sleepsLeft } from './core';
 import { face, maybeSunrise, nameOf, openOmikuji, openSleep, openSleeper } from './dialogs';
+import { PeeusaHunt } from './peeusa';
 import { HallStore } from './store';
 
 export function start(config: YearConfig, root: HTMLElement) {
@@ -29,7 +30,8 @@ export function start(config: YearConfig, root: HTMLElement) {
   const logoSrc = art('logo');
   const logo = h('h1', { class: 'logo' }, logoSrc ? h('img', { class: 'logo-img', src: logoSrc, alt: config.title }) : h('span', { class: 'logo-text' }, h('small', {}, 'もういくつ寝ると'), 'お正月'));
   const count = h('div', { class: 'count' });
-  const wall = h('div', { class: 'wall', role: 'img' });
+  const wall = h('div', { class: 'wall', role: 'group' });
+  const hunt = new PeeusaHunt(ctx.tTag);
   const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': '夜の切り替え' });
   const floor = h('div', { class: 'floor' });
   const sheep = h('div', { class: 'sheep' });
@@ -87,8 +89,12 @@ export function start(config: YearConfig, root: HTMLElement) {
   let wallKey = '';
   const renderWall = () => {
     const page = shown();
-    if (wallKey === page) return;
-    wallKey = page;
+    // ぺぇうさは、始まる前の部屋にはまだいない
+    const open = store.now() >= openAt(config);
+    if (wallKey === `${page} ${open}`) return;
+    wallKey = `${page} ${open}`;
+    const spot = open ? peeusaSpots.find((s) => s.night === page) : undefined;
+    const peeusa = spot && hunt.element(spot);
     const ny = page === NEW_YEAR;
     const list = propsAt(page);
     clear(wall);
@@ -98,9 +104,14 @@ export function start(config: YearConfig, root: HTMLElement) {
     wall.setAttribute('aria-label', `大広間。${list.map((p) => p.name).join('、')}があります`);
     if (!bg) wall.append(h('div', { class: 'ph-window' }, h('span', {}, ny ? '🌅' : '🌙')));
     for (const p of list) {
+      if (peeusa && spot?.replaces === p.id) {
+        wall.append(peeusa);
+        continue;
+      }
       const src = art(`props/${p.id}`);
       wall.append(h('div', { class: 'prop', style: `left:${p.x}%;bottom:${p.y}%;width:${p.w}%` }, src ? h('img', { class: 'pix', src, alt: '' }) : h('span', { class: 'ph' }, p.emoji)));
     }
+    if (peeusa && !spot?.replaces) wall.append(peeusa);
   };
 
   const renderTabs = () => {

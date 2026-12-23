@@ -120,8 +120,39 @@ async function mainFlow() {
 
 }
 
+/** ぺぇうさ探し。7つの夜を順に見て、全部見つける */
+async function hunt(width: number) {
+  const p = await open('test=1&now=2027-01-01T10:00', width);
+  await p.getByRole('button', { name: '起きる' }).click();
+  const tabs = ['12/26', '12/27', '12/28', '12/29', '12/30', '12/31', 'お正月'];
+  let ok = true;
+  for (const [i, t] of tabs.entries()) {
+    await p.locator('.tab', { hasText: t }).click();
+    await p.waitForTimeout(150);
+    ok &&= (await p.locator('.peeusa').count()) === 1;
+    await p.locator('.wall').screenshot({ path: `${out}/p${width}-${i + 1}.png` });
+    await p.locator('.peeusa').click();
+    const msg = await p.locator('.toast').innerText();
+    ok &&= msg === `ぺぇうさを見つけた！（${i + 1}/7）${i === 6 ? ' ぜんぶ見つけた！' : ''}`;
+  }
+  check(`幅${width}：7匹とも見つけられる`, ok);
+  await p.locator('.peeusa').click();
+  check(`幅${width}：もう一度押しても数は増えない`, (await p.locator('.toast').innerText()).includes('（7/7）'));
+  await p.reload();
+  await p.locator('.peeusa').click();
+  check(`幅${width}：開き直しても覚えている`, (await p.locator('.toast').innerText()).includes('（7/7）'));
+}
+
 /** 日付の境目など。書き込みはしない */
 const readOnly: (() => Promise<void>)[] = [
+  () => hunt(390),
+  () => hunt(320),
+  async () => {
+    const p = await open('test=1&now=2026-12-26T19:59');
+    check('開始前は、ぺぇうさはまだいない', (await p.locator('.peeusa').count()) === 0);
+    const q = await open('test=1&now=2026-12-26T20:00');
+    check('開始したら、ぺぇうさがいる', (await q.locator('.peeusa').count()) === 1);
+  },
   async () => {
     const p = await open('');
     const live = Date.now() < Date.parse('2026-12-26T20:00:00+09:00');
