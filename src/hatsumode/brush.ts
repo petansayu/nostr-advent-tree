@@ -26,12 +26,12 @@ interface Glyph {
 }
 
 /** 絵馬の上の飾りが終わる高さ（柄ごと）。ここから下に書く */
-const EMA_TOP = [94, 90, 101, 104, 97, 94, 103, 103];
+const EMA_TOP = [98, 95, 100, 103, 96, 92, 103, 103];
 
 /** 絵馬：横書き。上の飾りの下に、入るいちばん大きい字で置く */
 function layoutEma(g2: CanvasRenderingContext2D, text: string, design: number): Glyph[] {
   const top0 = EMA_TOP[design] ?? 104;
-  const box = { x: 12, y: top0, w: 140, h: 159 - top0 };
+  const box = { x: 12, y: top0, w: 140, h: 157 - top0 };
   const gs = graphemes(text);
   let last: Glyph[] = [];
   for (const size of [44, 40, 36, 33, 30, 28, 26, 24, 22, 20, 18, 17, 16, 15, 14, 13, 12, 11, 10]) {
@@ -67,7 +67,7 @@ function layoutEma(g2: CanvasRenderingContext2D, text: string, design: number): 
 
 /** 書き初め：縦書き。5文字までは1行、6文字からは2行（右から左） */
 function layoutKakizome(text: string): Glyph[] {
-  const box = { x: 16, y: 52, w: 64, h: 150 };
+  const box = { x: 14, y: 55, w: 64, h: 142 };
   const gs = graphemes(text).filter((g) => g !== ' ');
   const per = gs.length <= 5 ? gs.length : Math.ceil(gs.length / 2);
   const cols = Math.ceil(gs.length / per);

@@ -115,7 +115,7 @@ body { background: #5a1f24; }
 /* ---- 初夢 ---- */
 .sleeper { display: flex; justify-content: center; margin: 8px 0; }
 .yume-card { width: 100%; max-width: 340px; margin: 0 auto 8px; padding: 18px 14px; border: 4px double #a8741a; border-radius: 8px; background: linear-gradient(135deg, #fbe9ae, #e8b84a 45%, #fff3c4 55%, #dca63a) center / 100% 100% no-repeat; color: #5a1f24; text-align: center; }
-.yume-card.art { padding: 15% 13% 19%; border: none; border-radius: 0; background-color: transparent; }
+.yume-card.art { padding: 12% 13% 19%; border: none; border-radius: 0; background-color: transparent; }
 .yume-card.art .yume-title { display: none; }
 .yume-card.art p { font-size: 18px; }
 .yume-card.s5 { box-shadow: 0 0 0 3px #fff3c4, 0 0 18px 5px rgba(255, 224, 120, 0.9); }
@@ -134,7 +134,7 @@ body { background: #5a1f24; }
 .yume-stars small { display: block; color: #5a1f24; font-size: 11px; letter-spacing: 0; }
 .yume-item { width: 100%; max-width: 340px; }
 .yume-item .yume-card { padding: 14px; margin-bottom: 4px; }
-.yume-item .yume-card.art { padding: 15% 13% 18%; }
+.yume-item .yume-card.art { padding: 12% 13% 18%; }
 .yume-item .yume-title { display: none; }
 .yume-item .yume-pic { margin-top: 0; }
 .yume-item .yume-card p { font-size: 16px; margin: 4px 0; }
@@ -149,7 +149,7 @@ body { background: #5a1f24; }
 .omikuji-pot { display: flex; justify-content: center; margin: 12px 0; }
 .omikuji-pot.turning { animation: shake 0.15s infinite; }
 .paper { max-width: 260px; margin: 0 auto 12px; padding: 26px 20px; border: 4px double var(--red); background: #fffdf5 center / 100% 100% no-repeat; }
-.paper.art { max-width: 290px; padding: 66px 34px 50px; border: none; background-color: transparent; }
+.paper.art { max-width: 290px; padding: 92px 34px 50px; border: none; background-color: transparent; }
 .paper-date { font-size: 13px; color: var(--red); }
 .paper-text { text-wrap: balance; word-break: auto-phrase; margin: 14px 0; font-size: 21px; font-weight: bold; line-height: 1.6; }
 .paper-item { padding-top: 12px; border-top: 1px dashed var(--red); font-size: 16px; }

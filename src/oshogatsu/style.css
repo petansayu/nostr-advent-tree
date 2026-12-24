@@ -199,7 +199,7 @@ body {
   background: linear-gradient(#fff8ea 0 34%, #fff 34% 41%, transparent 41%), radial-gradient(circle, var(--dot) 0 3px, transparent 4px) 0 0 / 18px 18px, var(--quilt);
 }
 .bed.art {
-  aspect-ratio: 8 / 13;
+  aspect-ratio: 20 / 31;
   padding-top: 0;
   border: none;
   border-radius: 14%/9%;
@@ -348,9 +348,9 @@ body {
   background: #fffdf5;
 }
 .paper.art {
-  max-width: 296px;
-  min-height: 400px;
-  padding: 72px 56px 72px 48px;
+  max-width: 280px;
+  min-height: 440px;
+  padding: 64px 40px;
   border: none;
   background: center / 100% 100% no-repeat;
   display: flex;

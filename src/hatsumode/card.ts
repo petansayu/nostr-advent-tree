@@ -87,8 +87,8 @@ export async function yumeImage(y: Yume, title: string): Promise<Blob> {
     g.lineWidth = 12;
     g.strokeRect(20, 20, W - 40, H - 40);
   }
-  line(g, '今年の初夢', 188, 32, '#5a1f24');
-  const [px, py, pw, ph] = [118, 208, 564, 376];
+  line(g, '今年の初夢', 128, 36, '#5a1f24');
+  const [px, py, pw, ph] = [118, 168, 564, 376];
   g.save();
   g.beginPath();
   g.rect(px, py, pw, ph);
@@ -107,9 +107,9 @@ export async function yumeImage(y: Yume, title: string): Promise<Blob> {
   g.strokeStyle = '#a8741a';
   g.lineWidth = 6;
   g.strokeRect(px, py, pw, ph);
-  [y.where, y.who, `${y.what}夢`].forEach((t, i) => line(g, t, 632 + i * 60, 46, '#5a1f24', W - 240));
-  line(g, `縁起のよさ ${'★'.repeat(y.stars)}${'☆'.repeat(5 - y.stars)}`, 812, 38, '#b3261e');
-  line(g, title, 855, 28, '#5a1f24');
+  [y.where, y.who, `${y.what}夢`].forEach((t, i) => line(g, t, 594 + i * 60, 46, '#5a1f24', W - 240));
+  line(g, `縁起のよさ ${'★'.repeat(y.stars)}${'☆'.repeat(5 - y.stars)}`, 776, 38, '#b3261e');
+  line(g, title, 828, 28, '#5a1f24');
   return toBlob(c);
 }
 
@@ -127,13 +127,13 @@ export async function mikujiImage(m: Mikuji, dateLabel: string, title: string): 
     g.lineWidth = 6;
     g.strokeRect(62, 62, W - 124, H - 124);
   }
-  line(g, dateLabel, 218, 36, '#c8302c');
+  line(g, dateLabel, 250, 36, '#c8302c');
   const lines = twoLines(m.text);
-  lines.forEach((t, i) => line(g, t, 345 + (i - (lines.length - 1) / 2) * 74, 54, '#4a2c1e', W - 210));
-  line(g, 'ラッキーアイテム', 484, 38, '#c8302c');
-  put(g, item, itemEmoji[m.art], 300, 725, 200);
-  line(g, m.item, 775, 46, '#4a2c1e');
-  line(g, title, 843, 30, '#7a6852');
+  lines.forEach((t, i) => line(g, t, 366 + (i - (lines.length - 1) / 2) * 74, 54, '#4a2c1e', W - 210));
+  line(g, 'ラッキーアイテム', 500, 38, '#c8302c');
+  put(g, item, itemEmoji[m.art], 300, 738, 200);
+  line(g, m.item, 788, 46, '#4a2c1e');
+  line(g, title, 856, 30, '#7a6852');
   return toBlob(c);
 }
 
