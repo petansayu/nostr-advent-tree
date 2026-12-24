@@ -74,7 +74,7 @@ function buildBody(input: PostInput, yesterday: string): string {
   if (slot === 'morning') {
     // ぺぇさんが決めた文（2026-12-24）。このまま、数だけ入れる
     if (last && input.finalTotal)
-      return `${config.title}、いよいよ最終日です🎄 12/24までで${input.finalTotal}個の飾りがツリーに集まりました。オーナメントを押すと、飾った人とメッセージが見られます。 今日の限定オーナメントで、ツリーを一緒に完成させましょう。`;
+      return `${config.title}、いよいよ最終日です🎄 12/24までで${input.finalTotal}個の飾りがツリーに集まりました。オーナメントを押すと、飾った人とメッセージが見られます。 今日の限定オーナメントで、ツリーを一緒に完成させましょう。\n${tail}`;
     if (last)
       return [
         `ついに最終日！${config.title}は${day}日目。`,

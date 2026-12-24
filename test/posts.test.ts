@@ -42,7 +42,7 @@ describe('daily posts', () => {
     const p = (date: string, slot: 'morning' | 'noon') =>
       buildPost({ config, date, slot, total: 900, totalDayAgo: 890, finalTotal: 864 }, '2026-12-24');
     expect(p('2026-12-25', 'morning')).toBe(
-      'Nostr Advent Tree 2026、いよいよ最終日です🎄 12/24までで864個の飾りがツリーに集まりました。オーナメントを押すと、飾った人とメッセージが見られます。 今日の限定オーナメントで、ツリーを一緒に完成させましょう。',
+      'Nostr Advent Tree 2026、いよいよ最終日です🎄 12/24までで864個の飾りがツリーに集まりました。オーナメントを押すと、飾った人とメッセージが見られます。 今日の限定オーナメントで、ツリーを一緒に完成させましょう。\nhttps://petansayu.github.io/nostr-advent-tree/2026/ #adventtree2026',
     );
     expect(p('2026-12-25', 'noon')).not.toContain('864');
     expect(p('2026-12-24', 'morning')).not.toContain('864');
