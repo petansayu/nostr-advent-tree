@@ -1,3 +1,4 @@
+import type { PostImage } from '../bot/images';
 import type { YearConfig } from '../config/types';
 import { addDays, jstMidnight } from '../core/date';
 import type { Collected } from './core';
@@ -9,6 +10,14 @@ import type { Collected } from './core';
 export const POST_TIMES: Record<string, number> = { '2027-01-02': 12, '2027-01-07': 12, '2027-01-11': 12, '2027-01-15': 18 };
 /** 同じ日に2回投稿しないための印（kind 1 のタグ） */
 export const SHRINE_POST_TAG = 'hatsumode-post';
+
+/** 画像を付ける日（2026-12-24 ぺぇさん決定。始まりの日だけ） */
+export const POST_IMAGES: Record<string, PostImage[]> = {
+  '2027-01-02': [
+    { file: 'now-open.jpg', dim: '1080x1350', alt: 'ゆるゆる初詣、開催中。今年の願いを、一枚に。2027.1.2〜1.15' },
+    { file: 'guide.jpg', dim: '1080x1080', alt: '境内でできること。絵馬に願いを書く、書き初めを飾る、おみくじを引く' },
+  ],
+};
 
 /** この時刻に出すお知らせの日付。その日の 23:59 を過ぎた分は出さない */
 export function dueDate(now: number): string | null {

@@ -11,12 +11,13 @@
  */
 import { decode } from 'nostr-tools/nip19';
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure';
+import { withImages } from '../src/bot/images';
 import { postRelays } from '../src/bot/posts';
 import { makeCtx } from '../src/core/context';
 import { jstMidnight } from '../src/core/date';
 import baseConfig from '../src/oshogatsu/config';
 import { collect, makeClock } from '../src/oshogatsu/core';
-import { buildHallPost, counts, dueDate, HALL_POST_TAG } from '../src/oshogatsu/posts';
+import { buildHallPost, counts, dueDate, HALL_POST_TAG, POST_IMAGES } from '../src/oshogatsu/posts';
 import { useNodeWebSocket } from './lib/node-ws';
 
 useNodeWebSocket(); // リレーのプールを読み込む前に差し替える（daily-post.ts と同じ理由）
@@ -80,11 +81,11 @@ async function main() {
   const n = counts(collect(ctx, events, now, muted));
   console.log(`ひつじ ${n.sheep}匹 / ${n.people}人 / 取得した記録 ${events.length}件 / ミュート ${muted.size}件`);
 
-  const content = buildHallPost(config, date, n);
+  const { content, tags } = withImages(baseConfig.siteUrl, buildHallPost(config, date, n), POST_IMAGES[date] ?? []);
   console.log(`---- 文面 ----\n${content}\n--------------`);
   if (dryRun) return;
 
-  const ev = finalizeEvent({ kind: 1, created_at: now, content, tags: [['t', config.tTag], [HALL_POST_TAG, date]] }, sk!);
+  const ev = finalizeEvent({ kind: 1, created_at: now, content, tags: [['t', config.tTag], [HALL_POST_TAG, date], ...tags] }, sk!);
   const res = await publish(relays, ev);
   console.log(`送信できたリレー: ${res.ok.join(', ') || 'なし'}`);
   for (const f of res.failed) console.log(`送信できなかったリレー: ${f}`);

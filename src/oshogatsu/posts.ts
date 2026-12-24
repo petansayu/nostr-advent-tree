@@ -1,3 +1,4 @@
+import type { PostImage } from '../bot/images';
 import type { YearConfig } from '../config/types';
 import { addDays, daysBetween, jstMidnight } from '../core/date';
 import { NEW_YEAR, START_HOUR } from './config';
@@ -10,6 +11,14 @@ import { nightsEnd, type Collected } from './core';
 export const POST_HOUR = 21;
 /** 同じ日に2回投稿しないための印（kind 1 のタグ） */
 export const HALL_POST_TAG = 'oshogatsu-post';
+
+/** 画像を付ける日（2026-12-24 ぺぇさん決定。始まりの日だけ） */
+export const POST_IMAGES: Record<string, PostImage[]> = {
+  '2026-12-26': [
+    { file: 'now-open.jpg', dim: '1080x1350', alt: 'おやすみ大広間、開催中。今夜は、どんな夢？ 2026.12.26〜2027.1.1' },
+    { file: 'guide.jpg', dim: '1080x1080', alt: '大広間の楽しみ方。布団に入る、枕元の夢を眺める、ぺぇうさを探す' },
+  ],
+};
 
 /** この時刻に出すお知らせの日付。出す時間の外なら null（0時をまたいで遅れた前の日の分は出さない） */
 export function dueDate(c: YearConfig, now: number): string | null {

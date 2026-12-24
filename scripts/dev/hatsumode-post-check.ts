@@ -60,6 +60,11 @@ const [a, b, c] = await Promise.all([run([L, '--now=2027-01-11T11:59']), run([L,
 check('時間の前は投稿しない', a.code === 0 && a.out.includes('何もしません'), a.out);
 check('1/15 18:00 に投稿する（4枚）', posts().length === 2 && posts()[1].content === buildShrinePost(config, '2027-01-15', { people: 3, works: 4 }), b.out);
 check('本物のリレーあてに、時刻を変えた投稿はできない', c.code === 1, c.out);
-check('秘密鍵がログに出ない', ![r, a, b, c].some((x) => x.out.includes(nsec)));
+const d = await run([L, '--now=2027-01-02T12:00']);
+const first = posts().find((e) => e.tags.some((t) => t[0] === SHRINE_POST_TAG && t[1] === '2027-01-02'));
+const urls = ['now-open.jpg', 'guide.jpg'].map((f) => config.siteUrl + f);
+check('1/2 12:00 は、確認済みの文のあとに画像2枚が付く', first?.content.endsWith(`\n${urls.join('\n')}`) === true && first.content.startsWith(buildShrinePost(config, '2027-01-02', { people: 0, works: 0 })) && urls.every((u) => first.tags.some((t) => t[0] === 'imeta' && t[1] === `url ${u}`)), d.out);
+check('ほかの日には画像が付かない', posts().filter((e) => e.tags.some((t) => t[0] === 'imeta')).length === 1);
+check('秘密鍵がログに出ない', ![r, a, b, c, d].some((x) => x.out.includes(nsec)));
 wss.close();
 process.exit(process.exitCode ?? 0);
