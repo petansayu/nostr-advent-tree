@@ -121,6 +121,10 @@ export function start(config: YearConfig, root: HTMLElement) {
   /** 自分の「これまでの飾り」。まだ1つもなければ出さない */
   const myListButton = () => (store.signer && myDecorations(store).length ? h('button', { class: 'btn', onclick: () => openMyList(store) }, 'これまでの飾り') : '');
 
+  /** 最終日だけ：「結果を見る」（途中経過）。12/26 以降は別に出す */
+  const resultsTodayButton = () =>
+    !snap && store.loaded && store.today() === config.endDate ? h('button', { class: 'btn', onclick: () => openResults() }, '結果を見る') : '';
+
   const renderAction = () => {
     clear(action);
     clearInterval(countdownTimer);
@@ -153,7 +157,7 @@ export function start(config: YearConfig, root: HTMLElement) {
       return;
     }
     if (!store.signer) {
-      action.append(h('button', { class: 'btn primary big', onclick: () => openLogin(store) }, 'Nostrでログイン'), h('p', { class: 'muted small' }, 'ログインしなくてもツリーは見られます'));
+      action.append(h('button', { class: 'btn primary big', onclick: () => openLogin(store) }, 'Nostrでログイン'), h('p', { class: 'muted small' }, 'ログインしなくてもツリーは見られます'), h('div', { class: 'row' }, resultsTodayButton()));
       return;
     }
     if (!store.loaded) {
@@ -162,7 +166,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     }
     const mine = store.myDecoration(t);
     if (!mine) {
-      action.append(h('button', { class: 'btn primary big', onclick: () => openGacha(store, afterDecorate) }, '今日のガチャを引く'), h('div', { class: 'row' }, myListButton()));
+      action.append(h('button', { class: 'btn primary big', onclick: () => openGacha(store, afterDecorate) }, '今日のガチャを引く'), h('div', { class: 'row' }, myListButton(), resultsTodayButton()));
       return;
     }
     action.append(
@@ -174,6 +178,7 @@ export function start(config: YearConfig, root: HTMLElement) {
         h('button', { class: 'btn', onclick: () => openTierZoom(store, visibleTiers(store) - 1, mine.pubkey) }, '自分の飾りを見る'),
         h('button', { class: 'btn', onclick: () => openEdit(store, () => {}) }, 'メッセージを直す'),
         myListButton(),
+        resultsTodayButton(),
       ),
     );
   };
@@ -225,7 +230,7 @@ export function start(config: YearConfig, root: HTMLElement) {
 
   /** お祝い画面の「Nostrでシェア」。ログインしていなければ先にログイン */
   const shareFinal = () => (store.signer ? openShare(store, finalStats()) : openLogin(store));
-  /** お祝い画面（参加の記録つき）。12/26 以降は「結果を見る」から何度でも */
+  /** お祝い画面（参加の記録つき）。12/25 から「結果を見る」で何度でも */
   const openResults = () => celebrate(finalStats(), shareFinal, attendanceSection(store, { full: results }));
 
   // 成長演出（目安の数か保証日の早いほう）。初めて出たときはお知らせ
