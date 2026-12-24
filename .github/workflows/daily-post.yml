@@ -25,6 +25,10 @@ on:
         description: '記事のURLを試しに入れる（文面の確認のときだけ。空なら Variables の ARTICLE_URL）'
         type: string
         default: ''
+      final_total:
+        description: '最終日の朝だけ：前の日までの飾りの合計（PCが数えて入れる）'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -53,10 +57,12 @@ jobs:
           # 記事のURL（Settings → Secrets and variables → Actions → Variables の ARTICLE_URL）。12/24・12/25 の投稿の最後に1行足す
           ARTICLE_URL: ${{ vars.ARTICLE_URL }}
           ARTICLE_URL_TRY: ${{ inputs.article_url }}
+          FINAL_TOTAL: ${{ inputs.final_total }}
         run: |
           args=()
           if [ -n "$SLOT" ] && [ "$SLOT" != "auto" ]; then args+=("--slot=$SLOT"); fi
           if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
           if [ -n "$DATE" ]; then args+=("--date=$DATE"); fi
           if [ -n "$ARTICLE_URL_TRY" ]; then args+=("--article-url=$ARTICLE_URL_TRY"); fi
+          if [ -n "$FINAL_TOTAL" ]; then args+=("--final-total=$FINAL_TOTAL"); fi
           npx tsx scripts/daily-post.ts "${args[@]}"

@@ -18,6 +18,8 @@ export interface PostInput {
   totalDayAgo: number;
   /** アドベントカレンダーの記事のURL（GitHub の Variables の ARTICLE_URL）。空なら足さない */
   articleUrl?: string | null;
+  /** 最終日の朝だけ：前の日までの飾りの合計（PCが3つのリレーで数えて渡す）。なければ、数の入らない文面にする */
+  finalTotal?: number | null;
 }
 
 /** 記事のリンクを足す日数（最終日とその前の日。2026年なら 12/24・12/25） */
@@ -70,6 +72,9 @@ function buildBody(input: PostInput, yesterday: string): string {
   const limited = config.limiteds.find((o) => o.date === date);
 
   if (slot === 'morning') {
+    // ぺぇさんが決めた文（2026-12-24）。このまま、数だけ入れる
+    if (last && input.finalTotal)
+      return `${config.title}、いよいよ最終日です🎄 12/24までで${input.finalTotal}個の飾りがツリーに集まりました。オーナメントを押すと、飾った人とメッセージが見られます。 今日の限定オーナメントで、ツリーを一緒に完成させましょう。`;
     if (last)
       return [
         `ついに最終日！${config.title}は${day}日目。`,

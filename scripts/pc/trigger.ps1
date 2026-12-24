@@ -35,6 +35,21 @@ try {
   elseif ($Job -eq 'hatsumode') { $wf = 'hatsumode-post.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = 'ゆるゆる初詣のお知らせ' }
   elseif ($Job -eq 'hatsumode-badge') { $wf = 'hatsumode-badge.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = 'ゆるゆる初詣の参加記念バッジ' }
   else { $wf = 'daily-post.yml'; $wfArgs = @('-f', 'dry_run=false'); $label = '自動投稿' }
+
+  # 最終日の朝だけ：前の日までの飾りの合計を、このPCから3つのリレーで数えて文面に入れる（GitHub からは1つしか読めないため）
+  $now = Get-Date
+  if ($Job -eq 'post' -and $now.ToString('yyyy-MM-dd') -eq '2026-12-25' -and $now.Hour -lt 10) {
+    $n = (& npx.cmd tsx scripts/count-until.ts --until=2026-12-24 | Select-Object -Last 1)
+    if ($LASTEXITCODE -eq 0 -and "$n" -match '^[1-9][0-9]*$') {
+      $wfArgs += @('-f', "final_total=$n")
+      Write-Log "12/24 までの飾り: ${n}個"
+    } elseif ($now.ToString('HH:mm') -lt '08:15') {
+      Write-Log '飾りを数えられなかったので、次の回（8:20）でもう一度試します'
+      exit 1
+    } else {
+      Write-Log '飾りを数えられなかったので、数の入らない前の文面で投稿します'
+    }
+  }
   $before = (& gh run list -R $R --workflow $wf --limit 1 --json databaseId -q '.[0].databaseId')
   & gh workflow run $wf -R $R @wfArgs
   Write-Log "${label}に合図を送りました（終了コード $LASTEXITCODE）"

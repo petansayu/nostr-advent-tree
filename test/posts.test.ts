@@ -38,6 +38,16 @@ describe('daily posts', () => {
     expect(post('2026-12-03', 'noon', 40, 30, '2026-12-02')).not.toContain('雪が降りはじめた');
   });
 
+  it('12/25 の朝：前の日までの数があれば、ぺぇさんが決めた文', () => {
+    const p = (date: string, slot: 'morning' | 'noon') =>
+      buildPost({ config, date, slot, total: 900, totalDayAgo: 890, finalTotal: 864 }, '2026-12-24');
+    expect(p('2026-12-25', 'morning')).toBe(
+      'Nostr Advent Tree 2026、いよいよ最終日です🎄 12/24までで864個の飾りがツリーに集まりました。オーナメントを押すと、飾った人とメッセージが見られます。 今日の限定オーナメントで、ツリーを一緒に完成させましょう。',
+    );
+    expect(p('2026-12-25', 'noon')).not.toContain('864');
+    expect(p('2026-12-24', 'morning')).not.toContain('864');
+  });
+
   it('12/25 は特別な文面', () => {
     expect(post('2026-12-25', 'morning', 0, 0, '2026-12-24').startsWith('ついに最終日！')).toBe(true);
     expect(post('2026-12-25', 'evening', 321, 300, '2026-12-24')).toContain('星が灯りました。ご参加ありがとう！\nツリーには321個');

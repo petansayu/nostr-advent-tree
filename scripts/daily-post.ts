@@ -10,6 +10,8 @@
  *
  *   --article-url=URL  記事のURLを、この実行のときだけ指定（--dry-run のときだけ。文面の確認用）
  *
+ *   --final-total=N    最終日の朝の文面に入れる、前の日までの飾りの合計（scripts/count-until.ts で数えたもの）
+ *
  * 秘密鍵は環境変数 NOSTR_NSEC から読む（GitHub の Secrets）。コードや設定には書かない。
  * 記事のURLは環境変数 ARTICLE_URL から読む（GitHub の Variables）。空なら今までどおりの文面。
  * 秘密鍵の値は、ログにもエラーにも出さない。
@@ -84,6 +86,10 @@ async function main() {
   if ((dateArg || test || articleArg) && !dryRun) fail('--date・--test・--article-url は --dry-run と一緒のときだけ使えます');
   if (dateArg && !isDateString(dateArg)) fail('--date は YYYY-MM-DD で指定してください');
 
+  const finalArg = arg('final-total');
+  if (finalArg && !/^[1-9]\d{0,5}$/.test(finalArg)) fail('--final-total は数字で指定してください');
+  const finalTotal = finalArg ? Number(finalArg) : null;
+
   const now = nowSec();
   const ctx = makeCtx(config, test ? '?test=1' : '');
   const date = dateArg ?? jstDateOf(now);
@@ -138,7 +144,7 @@ async function main() {
   if ((rawArticle ?? '').trim() && !articleUrl) console.warn('注意: ARTICLE_URL の形が正しくないので、記事のリンクは入れません（https:// で始まるURLを1つだけ）');
   console.log(`記事のURL: ${articleUrl ?? '（なし）'}`);
 
-  const content = buildPost({ config, date, slot, total, totalDayAgo, articleUrl }, addDays(date, -1));
+  const content = buildPost({ config, date, slot, total, totalDayAgo, articleUrl, finalTotal }, addDays(date, -1));
   console.log('---- 文面 ----');
   console.log(content);
   console.log('--------------');
