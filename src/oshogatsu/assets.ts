@@ -6,7 +6,7 @@ import { dreamEmoji } from './config';
  * 絵は src/oshogatsu/assets/ に置くと自動で使われる。なければ仮の見た目（絵文字・CSS）になる。
  *   dreams/<夢のID>.png  futon/0〜7.png  props/<飾りのID>.png  peeusa/<ID>.png  sheep/stand|jump|sleep|newyear.png
  *   omikuji/box|shake|folded|paper.png  tatami.png
- *   room-night|room-newyear|logo|sunrise|shoji-left|shoji-right.webp
+ *   room-night|room-dark|room-dawn|room-newyear|logo|sunrise|shoji-left|shoji-right.webp
  * 絵は scripts/convert-oshogatsu.ts で作る。
  */
 const files = import.meta.glob<string>('./assets/**/*.{png,webp}', { eager: true, query: '?url', import: 'default' });

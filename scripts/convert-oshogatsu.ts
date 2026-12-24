@@ -8,6 +8,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import sharp from 'sharp';
+import { lightRoom } from './lib/light-room';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const RAW = process.argv[2] ?? 'C:/dev/web/nostr-advent-tree/assets/raw/oshogatsu';
@@ -84,13 +85,6 @@ async function sheet(name: string, ids: string[], size: number, square: boolean)
 const dreams = (n: string, ids: string[]) => sheet(n, ids.map((x) => `dreams/${x}`), 256, true);
 const props = (n: string, ids: string[]) => sheet(n, ids.map((x) => `props/${x}`), 320, false);
 
-/** 背景つきの絵の一部（割合で指定）を webp で保存する */
-async function scene(name: string, to: string, width: number, part = [0, 0, 1, 1]) {
-  const m = await sharp(`${RAW}/${name}.png`).metadata();
-  const [x0, y0, x1, y1] = [part[0] * m.width, part[1] * m.height, part[2] * m.width, part[3] * m.height].map(Math.round);
-  await sharp(`${RAW}/${name}.png`).extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).resize(width).webp({ quality: 88 }).toFile(out(`${OUT}/${to}.webp`));
-}
-
 await Promise.all([
   dreams('dream-normal-1', ['omochi', 'mikan', 'daruma', 'koma']),
   dreams('dream-normal-2', ['hagoita', 'temari', 'tako', 'otoshidama']),
@@ -115,18 +109,33 @@ await Promise.all(
     await img(i).extract(b).resize(b.width * 4, b.height * 4, { kernel: 'nearest' }).png({ palette: true, compressionLevel: 9 }).toFile(out(`${OUT}/peeusa/${id}.png`));
   }),
 );
-await scene('room-night', 'room-night', 1200);
-await scene('room-newyear', 'room-newyear', 1200);
-// 1/1 に初めて開いたときの演出：窓の景色と、その上で開く障子（左右）
-await scene('room-newyear', 'sunrise', 800, [0.283, 0.4, 0.719, 0.925]);
-await scene('room-night', 'shoji-left', 320, [0.283, 0.405, 0.434, 0.925]);
-await scene('room-night', 'shoji-right', 320, [0.57, 0.405, 0.722, 0.925]);
+// 部屋：もとの絵は、消灯後（room-dark）と元日の夜明け前（room-dawn）。明かりのついた部屋は、同じ絵の色を置きかえて作る
+const lit = await lightRoom(`${RAW}/room-night.png`, [821, 484, 893, 937], false);
+const day = await lightRoom(`${RAW}/room-newyear.png`, [559, 480, 1137, 920], true);
+const room = (src: string | Buffer, to: string) => sharp(src).resize(1200).webp({ quality: 90 }).toFile(out(`${OUT}/${to}.webp`));
+const part = (src: string | Buffer, to: string, width: number, [x0, y0, x1, y1]: number[]) =>
+  sharp(src).extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).resize(width).webp({ quality: 90 }).toFile(out(`${OUT}/${to}.webp`));
+await Promise.all([
+  room(lit, 'room-night'),
+  room(`${RAW}/room-night.png`, 'room-dark'),
+  room(day, 'room-newyear'),
+  room(`${RAW}/room-newyear.png`, 'room-dawn'),
+  // 1/1 に初めて開いたときの演出：窓の景色と、その上で開く障子（左右）
+  part(`${RAW}/room-newyear.png`, 'sunrise', 800, [559, 480, 1137, 920]),
+  part(lit, 'shoji-left', 320, [502, 476, 820, 938]),
+  part(lit, 'shoji-right', 320, [893, 476, 1211, 938]),
+]);
 await sharp(`${RAW}/tatami.png`).png({ palette: true }).toFile(out(`${OUT}/tatami.png`));
 const logo = await load('logo');
 await img(logo).extract(trim(logo, { left: 0, top: 0, width: logo.w, height: logo.h })).resize(960).webp({ quality: 90 }).toFile(`${OUT}/logo.webp`);
-// 1200×630。上の題名も手前の動物の顔も切れないよう全体を入れ、左右のすき間は同じ絵を暗くぼかして埋める
-const whole = await sharp(`${RAW}/ogp.png`).resize({ height: 630 }).toBuffer();
-await sharp(`${RAW}/ogp.png`).resize(1200, 630).blur(24).modulate({ brightness: 0.6 }).composite([{ input: whole }]).jpeg({ quality: 88 }).toFile(out(`${PUB}/ogp.jpg`));
+// シェア用の画像（1200×630）。ChatGPT の絵には文字がないので、右上の暗い壁にロゴを重ねる
+const title = await img(logo).extract(trim(logo, { left: 0, top: 0, width: logo.w, height: logo.h })).resize({ height: 268 }).png().toBuffer({ resolveWithObject: true });
+await sharp(`${RAW}/ogp.png`)
+  .resize(1200, 800)
+  .extract({ left: 0, top: 125, width: 1200, height: 630 })
+  .composite([{ input: title.data, left: 1160 - title.info.width, top: 56 }])
+  .jpeg({ quality: 90, chromaSubsampling: '4:4:4' })
+  .toFile(out(`${PUB}/ogp.jpg`));
 await sharp(`${OUT}/sheep/sleep.png`).resize(180, 180).png({ palette: true }).toFile(`${PUB}/icon.png`);
 // 参加記念バッジ
 const badge = await load('badge');

@@ -22,6 +22,10 @@ body {
   justify-content: center;
   line-height: 1;
 }
+.logo-img {
+  width: min(76%, 340px);
+  margin: 0 auto;
+}
 .logo-text small {
   display: block;
   font-size: 17px;
@@ -215,6 +219,11 @@ body {
 .is-newyear .floor.art {
   background: var(--tatami) 0 0 / 50% auto;
 }
+/* 消灯中（0時〜5時）と元日の夜明け前は、飾りと布団も部屋に合わせて暗くする */
+[data-room='room-dark'] :is(.prop img, .bed) { filter: brightness(0.58) saturate(0.78); }
+[data-room='room-dark'] .floor.art { background: linear-gradient(rgba(16, 18, 50, 0.66), rgba(16, 18, 50, 0.66)), var(--tatami) 0 0 / 50% auto; }
+[data-room='room-dawn'] .prop img { filter: brightness(0.82) saturate(0.88); }
+[data-room='room-dawn'] .floor.art { background: linear-gradient(rgba(60, 50, 80, 0.4), rgba(60, 50, 80, 0.4)), var(--tatami) 0 0 / 50% auto; }
 .f1 .bed { --quilt: #2f4f8a; --dot: #fff; }
 .f2 .bed { --quilt: #2f6b3a; --dot: #f3e6c4; }
 .f3 .bed { --quilt: #e08fa6; --dot: #fff; }

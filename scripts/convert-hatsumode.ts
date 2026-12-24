@@ -137,10 +137,36 @@ async function quarters(name: string, first: number) {
     ),
   );
 }
+/** シェア用の画像。ChatGPT の絵には文字がないので、題字（明るい空で読めるよう濃い赤にする）と日付を重ねる */
 async function ogp() {
-  // 全体を入れ、左右のすき間は同じ絵を暗くぼかして埋める
-  const whole = await sharp(`${RAW}/ogp.png`).resize(1200, 630, { fit: 'inside' }).toBuffer();
-  await sharp(`${RAW}/ogp.png`).resize(1200, 630).blur(24).modulate({ brightness: 0.6 }).composite([{ input: whole }]).jpeg({ quality: 88 }).toFile(out(`${PUB}/ogp.jpg`));
+  const i = await load('logo');
+  for (let p = 0; p < i.d.length; p += 4) if (i.d[p + 2] > 170) [i.d[p], i.d[p + 1], i.d[p + 2]] = [0x8e, 0x2f, 0x26];
+  const title = await img(i).extract(trim(i, { left: 0, top: 0, width: i.w, height: i.h })).resize({ width: 620 }).png().toBuffer();
+  const date = await pixelText('1/2〜1/15', 5, '#5c4a42');
+  await sharp(`${RAW}/ogp.png`)
+    .resize(1200, 800, { fit: 'cover' })
+    .extract({ left: 0, top: 125, width: 1200, height: 630 })
+    .composite([{ input: title, left: 56, top: 32 }, { input: date, left: 66, top: 204 }])
+    .jpeg({ quality: 90, chromaSubsampling: '4:4:4' })
+    .toFile(out(`${PUB}/ogp.jpg`));
+}
+/** 日付の文字。筆の書体は小さくすると「1」が「7」に見えるので、ドットで描いておく */
+const GLYPHS: Record<string, string[]> = {
+  '1': ['..##.', '.###.', '####.', '..##.', '..##.', '..##.', '..##.', '..##.', '#####'],
+  '2': ['.####.', '##..##', '....##', '....##', '...##.', '..##..', '.##...', '##....', '######'],
+  '5': ['######', '##....', '##....', '#####.', '....##', '....##', '....##', '##..##', '.####.'],
+  '/': ['....#', '....#', '...##', '...#.', '..##.', '.##..', '.#...', '##...', '#....'],
+  '〜': ['.........', '.........', '.........', '.###....#', '######..#', '#..######', '#....###.', '.........', '.........'],
+};
+async function pixelText(text: string, dot: number, color: string): Promise<Buffer> {
+  let x = 0;
+  let rects = '';
+  for (const c of text) {
+    const g = GLYPHS[c];
+    g.forEach((row, y) => [...row].forEach((d, k) => d === '#' && (rects += `<rect x="${x + k}" y="${y}" width="1" height="1"/>`)));
+    x += g[0].length + 2;
+  }
+  return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${x * dot}" height="${9 * dot}" viewBox="0 0 ${x} 9" shape-rendering="crispEdges" fill="${color}">${rects}</svg>`)).png().toBuffer();
 }
 
 const jobs: [string, () => Promise<unknown>][] = [];

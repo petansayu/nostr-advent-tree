@@ -5,12 +5,31 @@ import tree from '../src/config/2026';
 import { makeCtx } from '../src/core/context';
 import { checkEvent, optsFor } from '../src/core/validate';
 import config, { fortunes, NEW_YEAR, peeusaSpots } from '../src/oshogatsu/config';
-import { canDrawOmikuji, checkOne, collect, drawDream, drawFortune, isNewYear, nightsUntil, propsAt, sleepableNight, sleepsLeft } from '../src/oshogatsu/core';
+import { canDrawOmikuji, checkOne, collect, drawDream, drawFortune, isNewYear, nightsUntil, propsAt, roomAt, sleepableNight, sleepsLeft } from '../src/oshogatsu/core';
 
 const jst = (s: string) => Date.parse(`${s}+09:00`) / 1000;
 const pk = (i: number) => createHash('sha256').update(`p${i}`).digest('hex');
 const ctx = makeCtx(config, '');
 const none = new Set<string>();
+
+describe('部屋の明かり', () => {
+  const f = (page: string, s: string) => roomAt(config, page, jst(s));
+  it('夜0時から朝5時まで消灯する', () => {
+    expect(f('2026-12-26', '2026-12-26T00:30:00')).toBe('room-night'); // 始まる前
+    expect(f('2026-12-28', '2026-12-28T23:59:59')).toBe('room-night');
+    expect(f('2026-12-28', '2026-12-29T00:00:00')).toBe('room-dark');
+    expect(f('2026-12-27', '2026-12-29T04:59:59')).toBe('room-dark');
+    expect(f('2026-12-28', '2026-12-29T05:00:00')).toBe('room-night');
+    expect(f('2026-12-31', '2027-01-01T04:59:59')).toBe('room-dark');
+    expect(f('2026-12-31', '2027-01-03T02:00:00')).toBe('room-night'); // 終わったあと
+  });
+  it('お正月の部屋は、元日の朝7時に明るくなる', () => {
+    expect(f(NEW_YEAR, '2027-01-01T00:00:00')).toBe('room-dawn');
+    expect(f(NEW_YEAR, '2027-01-01T06:59:59')).toBe('room-dawn');
+    expect(f(NEW_YEAR, '2027-01-01T07:00:00')).toBe('room-newyear');
+    expect(f(NEW_YEAR, '2027-01-02T02:00:00')).toBe('room-newyear');
+  });
+});
 
 describe('日付（朝5時で切り替え）', () => {
   it('寝られる時間', () => {

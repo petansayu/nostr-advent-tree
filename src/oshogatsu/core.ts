@@ -29,6 +29,13 @@ export function sleepableNight(c: YearConfig, unix: number): string | null {
   return unix >= openAt(c) && unix < nightsEnd(c) ? nightOf(unix) : null;
 }
 export const isNewYear = (unix: number) => unix >= newYearAt;
+/** 部屋の明かり。夜0時〜朝5時は消灯、元日の朝7時までは夜明け前 */
+export type Room = 'room-night' | 'room-dark' | 'room-dawn' | 'room-newyear';
+export function roomAt(c: YearConfig, page: string, unix: number): Room {
+  if (page === NEW_YEAR) return unix < newYearAt + 7 * H ? 'room-dawn' : 'room-newyear';
+  const lightsOut = unix >= openAt(c) && unix < nightsEnd(c) && jstDateOf(unix) !== nightOf(unix);
+  return lightsOut ? 'room-dark' : 'room-night';
+}
 export const canDrawOmikuji = (unix: number) => unix >= newYearAt && unix < omikujiEnd;
 
 /** あと何回寝るとお正月か。12/26 の夜は6。自分がもう寝ていたら1つ減る */

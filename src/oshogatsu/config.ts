@@ -102,9 +102,9 @@ export interface Prop {
 export const props: Prop[] = [
   { id: 'byobu', name: '金屏風', emoji: '🎴', from: NEW_YEAR, x: 28, y: 4, w: 17 },
   { id: 'shimekazari', name: 'しめ飾り', emoji: '🎍', from: NEW_YEAR, x: 13, y: 41, w: 9 },
-  { id: 'bonsai', name: '松竹梅の盆栽', emoji: '🪴', from: NEW_YEAR, x: 78, y: 46.5, w: 9 },
-  { id: 'kagamimochi', name: '鏡餅', emoji: '🍡', from: '2026-12-28', x: 11, y: 10, w: 13 },
-  { id: 'jubako', name: 'おせちの重箱', emoji: '🍱', from: '2026-12-30', x: 77, y: 8, w: 11 },
+  { id: 'bonsai', name: '松竹梅の盆栽', emoji: '🪴', from: NEW_YEAR, x: 82, y: 33, w: 8 },
+  { id: 'kagamimochi', name: '鏡餅', emoji: '🍡', from: '2026-12-28', x: 11, y: 12, w: 13 },
+  { id: 'jubako', name: 'おせちの重箱', emoji: '🍱', from: '2026-12-30', x: 90, y: 33, w: 8 },
   { id: 'bell', name: '除夜の鐘', emoji: '🔔', from: '2026-12-31', x: 28, y: 1, w: 12 },
   { id: 'shishimai', name: '獅子舞', emoji: '🦁', from: NEW_YEAR, x: 60, y: 2, w: 13 },
   { id: 'cleaning', name: '大掃除の道具', emoji: '🧹', from: '2026-12-27', until: '2026-12-27', x: 56, y: 1, w: 15 },

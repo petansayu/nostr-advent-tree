@@ -14,7 +14,7 @@ import { openLogin } from '../ui/login';
 import { openMuteList } from '../ui/mute';
 import { art, dreamPicture, picture } from './assets';
 import { NEW_YEAR, peeusaSpots } from './config';
-import { canDrawOmikuji, futonOf, isNewYear, makeClock, nightsUntil, omikujiEnd, openAt, propsAt, sleepableNight, sleepsLeft } from './core';
+import { canDrawOmikuji, futonOf, isNewYear, makeClock, nightsUntil, omikujiEnd, openAt, propsAt, roomAt, sleepableNight, sleepsLeft } from './core';
 import { face, maybeSunrise, nameOf, openOmikuji, openSleep, openSleeper } from './dialogs';
 import { PeeusaHunt } from './peeusa';
 import { HallStore } from './store';
@@ -41,12 +41,13 @@ export function start(config: YearConfig, root: HTMLElement) {
     floor.classList.add('art');
     floor.style.setProperty('--tatami', `url("${tatami}")`);
   }
+  const hall = h('div', { class: 'hall' }, wall, tabs, floor);
   root.append(
     ctx.test ? h('div', { class: 'test-banner' }, `テスト用の設定${clock.faked ? `（今＝${clock.faked}）` : ''}。本番のデータとは混ざりません`) : '',
     userBar,
     logo,
     count,
-    h('div', { class: 'hall' }, wall, tabs, floor),
+    hall,
     sheep,
     action,
   );
@@ -91,17 +92,20 @@ export function start(config: YearConfig, root: HTMLElement) {
     const page = shown();
     // ぺぇうさは、始まる前の部屋にはまだいない
     const open = store.now() >= openAt(config);
-    if (wallKey === `${page} ${open}`) return;
-    wallKey = `${page} ${open}`;
+    const room = roomAt(config, page, store.now());
+    const key = `${page} ${open} ${room}`;
+    if (wallKey === key) return;
+    wallKey = key;
+    hall.dataset.room = room;
     const spot = open ? peeusaSpots.find((s) => s.night === page) : undefined;
     const peeusa = spot && hunt.element(spot);
     const ny = page === NEW_YEAR;
     const list = propsAt(page);
     clear(wall);
     wall.classList.toggle('newyear', ny);
-    const bg = art(ny ? 'room-newyear' : 'room-night');
+    const bg = art(room);
     wall.style.backgroundImage = bg ? `url("${bg}")` : '';
-    wall.setAttribute('aria-label', `大広間。${list.map((p) => p.name).join('、')}があります`);
+    wall.setAttribute('aria-label', `大広間${room === 'room-dark' ? '（消灯中）' : ''}。${list.map((p) => p.name).join('、')}があります`);
     if (!bg) wall.append(h('div', { class: 'ph-window' }, h('span', {}, ny ? '🌅' : '🌙')));
     for (const p of list) {
       if (peeusa && spot?.replaces === p.id) {
@@ -257,7 +261,7 @@ export function start(config: YearConfig, root: HTMLElement) {
   });
 
   // 朝5時・お正月・おみくじの締め切りをまたいだら描き直す
-  const stateKey = () => [pages().length, store.today(), isNewYear(store.now()), store.now() >= omikujiEnd].join();
+  const stateKey = () => [pages().length, store.today(), isNewYear(store.now()), store.now() >= omikujiEnd, roomAt(config, shown(), store.now())].join();
   let state = stateKey();
   setInterval(() => {
     const s = stateKey();
