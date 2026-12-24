@@ -45,7 +45,7 @@ const run = async ([id, q]: string[]) => {
   check(`${id}：ゲストの説明は初詣だけ`, text.includes('ゲスト') === (id === 'hatsumode'));
   check(`${id}：横にはみ出さない`, await p.evaluate(() => { const e = document.querySelector('.panel')!; return e.scrollWidth <= e.clientWidth; }));
   const hrefs = await p.locator('.about a').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
-  check(`${id}：企画用アカウントへのリンクがある`, hrefs.some((u) => u.startsWith('https://njump.me/npub1')));
+  check(`${id}：企画用アカウントへのリンクがある`, hrefs.some((u) => u.startsWith('https://pyon-nostr.vercel.app/npub1')));
   for (const u of hrefs.filter((x) => x.startsWith(base))) {
     const r = await p.request.get(u);
     check(`${id}：${u.split('/').pop()} が開ける`, r.ok() && /licen[sc]e/i.test(await r.text()) && !(r.headers()['content-type'] ?? '').includes('html'));

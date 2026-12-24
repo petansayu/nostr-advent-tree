@@ -145,7 +145,7 @@ export function openDetail(store: Store, d: Decoration) {
     ),
     h('div', { class: 'author' }, icon, h('div', {}, name, h('div', { class: 'npub' }, shortNpub(npub)))),
     h('p', { class: 'message' }, d.message || '（メッセージなし）'),
-    h('a', { class: 'btn small', href: `https://njump.me/${npub}`, target: '_blank', rel: 'noopener noreferrer' }, 'プロフィールを見る'),
+    h('a', { class: 'btn small', href: `https://pyon-nostr.vercel.app/${npub}`, target: '_blank', rel: 'noopener noreferrer' }, 'プロフィールを見る'),
     muteButtons(store, d),
   );
   // 自分の今日の飾りだけ：タイムラインに投稿し直せる（飾ったときの投稿に失敗したときや、メッセージを直したあと）
