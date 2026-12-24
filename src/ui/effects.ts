@@ -125,6 +125,9 @@ function saveSeen(tTag: string, seen: Set<string>) {
  */
 const IMPLEMENTED = new Set(['snow', 'lights', 'presents', 'snowman', 'aurora', 'star']);
 
+/** お祝い画面を見た印（保存する名前） */
+const CELEBRATED = 'celebrated-night';
+
 /** お祝い画面に出す数 */
 export interface FinalStats {
   total: number;
@@ -137,17 +140,24 @@ export interface FinalStats {
 export function announceNewStages(
   tTag: string,
   achieved: GrowthStage[],
+  /** お祝い画面を出してよい時刻か（最終日の夜から） */
+  celebrateReady: boolean,
   stats: () => FinalStats,
   onShare?: (st: FinalStats) => void,
   extra?: () => HTMLElement,
 ) {
   const seen = loadSeen(tTag);
   const fresh = achieved.filter((s) => IMPLEMENTED.has(s.id) && !seen.has(s.id));
-  if (fresh.length === 0) return;
+  // 最終日の夜からは、ほかのお知らせの代わりに完成のお祝い画面を1回だけ。
+  // 「見た」は星のお知らせとは別に覚える（最終日の朝に見てしまった人にも、夜にもう一度出すため）
+  const party = celebrateReady && !seen.has(CELEBRATED);
+  if (fresh.length === 0 && !party) return;
+  // ほかの画面（飾る途中など）を開いているときは、閉じたあとの描き直しで出す
+  if (party && document.querySelector('.overlay')) return;
   for (const s of fresh) seen.add(s.id);
+  if (party) seen.add(CELEBRATED);
   saveSeen(tTag, seen);
-  // 星が灯ったら（12/25）、ほかのお知らせの代わりに完成のお祝い画面
-  if (fresh.some((s) => s.id === 'star')) return celebrate(stats(), onShare, extra?.());
+  if (party) return celebrate(stats(), onShare, extra?.());
   const { close } = overlay(
     h(
       'div',

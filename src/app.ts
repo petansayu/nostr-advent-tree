@@ -1,6 +1,6 @@
 import { npubEncode } from 'nostr-tools/nip19';
 import type { YearConfig } from './config/types';
-import { makeCtx, phaseOf } from './core/context';
+import { canCelebrate, makeCtx, phaseOf } from './core/context';
 import { daysBetween, formatJa, jstMidnight, nowSec } from './core/date';
 import { rarityLabel } from './core/gacha';
 import { growthState } from './core/growth';
@@ -235,7 +235,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     if (snap || phaseOf(ctx, t) === 'before') return snow.set(false);
     const { achieved } = growthState(config, store.total, t);
     snow.set(achieved.some((s) => s.id === 'snow'));
-    if (store.loaded && !results) announceNewStages(ctx.tTag, achieved, finalStats, shareFinal, () => attendanceSection(store));
+    if (store.loaded && !results) announceNewStages(ctx.tTag, achieved, canCelebrate(ctx), finalStats, shareFinal, () => attendanceSection(store));
   };
 
   // ログインしたら自分のプロフィールを取得
@@ -253,7 +253,7 @@ export function start(config: YearConfig, root: HTMLElement) {
       lastToday = t;
       store.recompute();
       renderAll();
-    }
+    } else if (canCelebrate(ctx)) renderEffects(); // 開いたままの人にも、夜になったらお祝い画面を出す（1回だけ）
   }, 15000);
 
   // 前回 Nostr Connect でログインしていたら、そのまま続ける

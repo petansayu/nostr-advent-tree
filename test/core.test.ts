@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { describe, expect, it, vi } from 'vitest';
 import config from '../src/config/2026';
-import { makeCtx } from '../src/core/context';
+import { canCelebrate, makeCtx } from '../src/core/context';
 import { addDays, jstDateOf, jstMidnight } from '../src/core/date';
 import { acceptedOrnaments, drawOrnament } from '../src/core/gacha';
 import { growthState } from '../src/core/growth';
@@ -403,5 +403,22 @@ describe('窓のカレンダー', async () => {
       expect(windowMessages[d]).toBeTruthy();
       expect(config.limiteds.some((o) => o.date === d)).toBe(true);
     }
+  });
+});
+
+describe('完成のお祝い画面を出す時刻', () => {
+  const at = (date: string, h: number, m = 0) => jstMidnight(date) + h * 3600 + m * 60;
+  it('最終日の 20:00（日本時間）から', () => {
+    const ctx = makeCtx(config, '');
+    expect(canCelebrate(ctx, at('2026-12-24', 23, 59))).toBe(false);
+    expect(canCelebrate(ctx, at('2026-12-25', 0))).toBe(false);
+    expect(canCelebrate(ctx, at('2026-12-25', 19, 59))).toBe(false);
+    expect(canCelebrate(ctx, at('2026-12-25', 20))).toBe(true);
+    expect(canCelebrate(ctx, at('2026-12-26', 0))).toBe(true);
+  });
+  it('時の上書きはテスト用だけ', () => {
+    expect(canCelebrate(makeCtx(config, '?test=1&date=2026-12-25&hour=20'), at('2026-12-10', 8))).toBe(true);
+    expect(canCelebrate(makeCtx(config, '?test=1&date=2026-12-25&hour=8'), at('2026-12-10', 21))).toBe(false);
+    expect(canCelebrate(makeCtx(config, '?hour=20'), at('2026-12-25', 8))).toBe(false);
   });
 });
