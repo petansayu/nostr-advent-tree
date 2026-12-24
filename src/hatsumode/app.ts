@@ -8,6 +8,7 @@ import { fetchProfiles } from '../nostr/profiles';
 import { fetchAllEvents, fetchMuted, subscribeNew } from '../nostr/relays';
 import { isOrganizer, setAllowedKinds, setOrganizer } from '../nostr/signer';
 import { makeClock } from '../oshogatsu/core';
+import { aboutLink } from '../ui/about';
 import { clear, h } from '../ui/dom';
 import { openLogin } from '../ui/login';
 import { openMuteList } from '../ui/mute';
@@ -55,6 +56,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     badge,
     h('div', { class: 'gallery' }, tabs, filter, wall, more),
     action,
+    aboutLink(config, 'shrine'),
   );
 
   let tab: Tab = 'ema';

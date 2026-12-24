@@ -867,3 +867,26 @@ textarea.text {
 .my-message.none {
   opacity: 0.6;
 }
+
+/* ---- このサイトについて ---- */
+.about-link {
+  text-align: center;
+  margin-top: 20px;
+}
+.about-link .link {
+  min-height: 32px;
+}
+.about {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.about p,
+.about ul {
+  margin: 0;
+}
+.about ul {
+  padding-left: 1.3em;
+}
+.about a {
+  color: inherit;
+}

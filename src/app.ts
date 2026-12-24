@@ -13,6 +13,7 @@ import { isOrganizer, setAllowedKinds, setOrganizer } from './nostr/signer';
 import { openMuteList } from './ui/mute';
 import { myDecorations, openMyList } from './ui/mylist';
 import { Store } from './store';
+import { aboutLink } from './ui/about';
 import { clear, h } from './ui/dom';
 import { openEdit, openGacha } from './ui/gacha';
 import { attendanceSection } from './ui/attendance';
@@ -61,6 +62,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     snap ? '' : calendar.el,
     snap ? '' : action,
     snap ? '' : help,
+    snap ? '' : aboutLink(config, 'tree'),
   );
 
   // ---- 表示の更新 ----

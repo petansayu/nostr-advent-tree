@@ -9,6 +9,7 @@ import { clearNosskey, restoreNosskey } from '../nostr/nosskey';
 import { fetchProfiles } from '../nostr/profiles';
 import { fetchAllEvents, fetchMuted, subscribeNew } from '../nostr/relays';
 import { isOrganizer, setAllowedKinds, setOrganizer } from '../nostr/signer';
+import { aboutLink } from '../ui/about';
 import { clear, h } from '../ui/dom';
 import { openLogin } from '../ui/login';
 import { openMuteList } from '../ui/mute';
@@ -50,6 +51,7 @@ export function start(config: YearConfig, root: HTMLElement) {
     hall,
     sheep,
     action,
+    aboutLink(config, 'hall'),
   );
 
   /** 見ている夜。null なら「いま」に合わせる */

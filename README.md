@@ -61,6 +61,19 @@ GitHub の Actions → Stats → Run workflow でも動き、CSV は Artifacts �
 - 手元で：`npm run mutes -- --npub=npub1...`
 - GitHub からは yabu.me にしかつながらないので、ミュートは yabu.me にも届くアプリで行う
 
+## すぐ止めたいとき
+
+困ったことの大きさに合わせて、上から順に。
+
+1. **1つの作品・1人を隠す**：企画用アカウントでサイトにログイン → 作品を開いて「消す」。「ミュートの一覧」から戻せる
+2. **初詣のゲストをまとめて隠す**：企画用アカウントで初詣にログイン → 上の「ゲストを隠す」。「ゲストを戻す」で戻せる
+3. **自動投稿とバッジを止める**：GitHub の Actions → 左の一覧から止めたいもの → 右上の「…」→ Disable workflow。戻すときは Enable workflow
+   - Daily post（ツリーのお知らせ）／ Awards（皆勤賞）／ Oshogatsu・Hatsumode の post と badge
+   - もう投稿されたものは、これでは消えない。企画用アカウントで入ったNostrアプリから消す（ほかのリレーには残ることがある）
+4. **サイトを止める**：GitHub の Settings → Pages →「…」→ Unpublish site。**3つのサイトが同時に止まる**。戻すときは Actions → Deploy to GitHub Pages → Run workflow
+   - 止めている間に main へ push すると、また公開される。長く止めるなら Deploy to GitHub Pages も Disable workflow にする
+5. **企画用アカウントの秘密鍵がもれたかもしれないとき**：3 と同じように自動投稿を止め、Settings → Secrets and variables → Actions の `NOSTR_NSEC` を消す。鍵そのものは変えられないので、新しいアカウントを作り、もとのアカウントは使わないよう知らせる
+
 ## 画像の変換
 
 ChatGPT で作った画像を `assets/raw/`（ファイル名は `normal-1.png`、`limited-A.png`、`bg-1.png` など）に入れて：
