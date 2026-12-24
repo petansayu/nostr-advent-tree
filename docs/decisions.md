@@ -259,4 +259,4 @@
 - 部屋と境内の新しい絵に合わせて、小物、布団、夢、初夢、バッジなど33枚（194個）を同じ描き方で作り直した（ぺぇさん決定）。
 - `scripts/convert-props.ts` で切り分ける。元の絵は `assets/raw/props33/`（git に入れない）。おみくじの筒と結んだ紙は、2つの企画で同じ絵。
 - `convert-oshogatsu.ts` と `convert-hatsumode.ts` は、部屋、境内、ロゴ、シェア用の画像だけを受け持つ。
-- 始まりの日のお知らせ（大広間 12/26、初詣 1/2）に「開催中」と遊び方の画像を付ける（ぺぇさん決定）。絵は `assets/raw/promo/`、`scripts/convert-promo.ts` で `public/` に置く。
+- 始まりの日のお知らせ（大広間 12/26、初詣 1/2）に「開催中」と遊び方の画像を付ける（ぺぇさん決定）。絵は `assets/raw/promo2/`（ロゴ入り）、`scripts/convert-promo.ts` で `public/` に置く。
