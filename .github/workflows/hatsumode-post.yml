@@ -34,6 +34,18 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # 先にプロフィールを企画に合わせる（変える必要がなければ何もしない）。失敗しても、お知らせは投稿する
+      - name: Profile
+        continue-on-error: true
+        env:
+          NOSTR_NSEC: ${{ secrets.NOSTR_NSEC }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NOW: ${{ inputs.now }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
+          if [ -n "$NOW" ]; then args+=("--now=$NOW"); fi
+          npx tsx scripts/account-profile.ts "${args[@]}"
       - name: Post
         env:
           NOSTR_NSEC: ${{ secrets.NOSTR_NSEC }}
