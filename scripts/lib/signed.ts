@@ -26,9 +26,12 @@ const addrs = [badgeAddr(config, organizer), hallBadgeAddr(hallConfig, organizer
 const ds = [badgeD(config), hallBadgeD(hallConfig), shrineBadgeD(shrineConfig)];
 export const OUR_KINDS = [0, 1, 8, 30009];
 
+/** 日本のリレーに届けないもの。12/30 の大広間のお知らせ（届かないまま日付が過ぎたので、ぺぇさん決定） */
+export const SKIP = new Set(['622305cc38768c5aa6cb00c84371547812b13c2bf6a131c0f67c19e386430d37']);
+
 /** 自動で出したものだけ（印のタグがあるお知らせ、自動で書き換えたプロフィール、3つの企画のバッジ）。ぺぇさんが手で書いたものには触らない */
 export function isOurs(e: Event): boolean {
-  if (e.pubkey !== organizer) return false;
+  if (e.pubkey !== organizer || SKIP.has(e.id)) return false;
   if (e.kind === 0) return ABOUTS.some((a) => e.content.includes(JSON.stringify(a.about)));
   if (e.kind === 1) return e.tags.some((t) => postTags.includes(t[0]));
   if (e.kind === 8) return e.tags.some((t) => t[0] === 'a' && addrs.includes(t[1]));

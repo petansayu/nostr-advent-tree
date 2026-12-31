@@ -296,3 +296,4 @@
 - 皆勤賞のバッジ（12/26）は、GitHub から読める日本のリレーがやぶみだけで、やぶみに無い記録があり、もれが出た。大広間と初詣では、配る前に `scripts/sync-records.ts` が3つのリレーで数え、やぶみに無い参加の記録を本人の署名のまま送り直す。
 - 配った後に、参加した人とバッジを贈った人を PC で比べ、もれがあれば `logs/pc-trigger.log` に残す。30分後の予備の回で、もう一度送り直しと配布をする。
 - 贈らずに流れだけ試す：`scripts\pc\trigger.ps1 -Job oshogatsu-badge -DryRun -At 2027-01-02T09:00`（初詣は `-Job hatsumode-badge`）。
+- 12/30 のお知らせは、日本のリレーに届け直さない（ぺぇさん決定。`scripts/lib/signed.ts` の `SKIP`）。
