@@ -12,6 +12,7 @@ import { postRelays } from '../src/bot/posts';
 import { nextProfile, type Profile } from '../src/bot/profile';
 import config from '../src/config/2026';
 import { useNodeWebSocket } from './lib/node-ws';
+import { printSigned } from './lib/signed';
 
 useNodeWebSocket();
 const { pool, publish } = await import('../src/nostr/relays');
@@ -62,6 +63,7 @@ async function main() {
   if (dryRun) return;
 
   const ev = finalizeEvent({ kind: 0, created_at: Math.max(now, latest.created_at + 1), content: JSON.stringify(next), tags: latest.tags }, sk!);
+  if (!local) printSigned(ev); // PC の relay-run.ts が、日本のリレーに届ける
   const res = await publish(relays, ev);
   console.log(`送信できたリレー: ${res.ok.join(', ') || 'なし'}`);
   for (const f of res.failed) console.log(`送信できなかったリレー: ${f}`);

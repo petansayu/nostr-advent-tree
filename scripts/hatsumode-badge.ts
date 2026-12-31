@@ -19,6 +19,7 @@ import baseConfig from '../src/hatsumode/config';
 import { collect, openAt } from '../src/hatsumode/core';
 import { makeClock } from '../src/oshogatsu/core';
 import { useNodeWebSocket } from './lib/node-ws';
+import { printSigned } from './lib/signed';
 
 useNodeWebSocket(); // リレーのプールを読み込む前に差し替える（daily-post.ts と同じ理由）
 const { fetchAllEvents, fetchMuted, pool, publish } = await import('../src/nostr/relays');
@@ -73,21 +74,26 @@ async function main() {
   // 1つも読めないのは、リレーにつながらなかったとき。失敗にして、次の回でもう一度試す
   if (events.length === 0 && !dryRun) throw new Error('記録を1つも読めませんでした');
 
+  // どのリレーにも送れなくても、PC が実行の記録から届けられるよう、最後まで続けてから失敗にする
+  const unsent: string[] = [];
   const send = async (kind: number, content: string, tags: string[][], label: string) => {
     console.log(`---- ${label}（kind ${kind}）----`);
     if (content) console.log(content);
     else for (const t of tags) console.log(`  タグ: ${JSON.stringify(t)}`);
     if (dryRun) return;
-    const res = await publish(relays, finalizeEvent({ kind, created_at: now, content, tags }, sk!));
+    const ev = finalizeEvent({ kind, created_at: now, content, tags }, sk!);
+    if (!local) printSigned(ev); // PC の relay-run.ts が、日本のリレーに届ける
+    const res = await publish(relays, ev);
     console.log(`送信できたリレー: ${res.ok.join(', ') || 'なし'}`);
     for (const f of res.failed) console.log(`送信できなかったリレー: ${f}`);
-    if (res.ok.length === 0) throw new Error(`${label}をどのリレーにも送信できませんでした`);
+    if (res.ok.length === 0) unsent.push(label);
   };
 
-  // もう贈った人を調べる。読めないリレーが多いと2回贈ってしまうので、2つ以上につながったときだけ進める
+  // もう贈った人を調べる。読めないリレーが多いと2回贈ってしまうので、日本のリレー（PC が届ける先）か、2つ以上につながったときだけ進める
   const up = (await Promise.allSettled(relays.map((u) => pool.ensureRelay(u)))).filter((r) => r.status === 'fulfilled').length;
   const need = Math.min(2, relays.length);
-  if (up < need) throw new Error(`つながったリレーが ${up} 個だけなので、やめます`);
+  const home = (await Promise.allSettled(config.relays.map((u) => pool.ensureRelay(u)))).some((r) => r.status === 'fulfilled');
+  if (!home && up < need) throw new Error(`つながったリレーが ${up} 個だけなので、やめます`);
   const mine = await pool.querySync(relays, { authors: [organizer], kinds: [8], since: openAt(config) }, { maxWait: 8000 });
   const addr = shrineBadgeAddr(config, organizer);
   const already = new Set(mine.filter((e) => e.tags.some((t) => t[0] === 'a' && t[1] === addr)).flatMap((e) => e.tags.filter((t) => t[0] === 'p').map((t) => t[1])));
@@ -96,6 +102,7 @@ async function main() {
   if (rest.length === 0) return;
   await send(30009, '', shrineBadgeDefinitionTags(config), 'バッジの定義');
   for (const tags of shrineBadgeAwardTagSets(config, organizer, rest)) await send(8, '', tags, `バッジの授与（${tags.length - 1}人）`);
+  if (unsent.length) throw new Error(`${unsent.join('、')}をどのリレーにも送信できませんでした`);
 }
 
 main()

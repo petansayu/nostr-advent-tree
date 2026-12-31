@@ -20,6 +20,7 @@ import { collect } from '../src/hatsumode/core';
 import { buildShrinePost, counts, dueDate, SHRINE_POST_TAG, POST_IMAGES } from '../src/hatsumode/posts';
 import { makeClock } from '../src/oshogatsu/core';
 import { useNodeWebSocket } from './lib/node-ws';
+import { printSigned } from './lib/signed';
 
 useNodeWebSocket(); // リレーのプールを読み込む前に差し替える（daily-post.ts と同じ理由）
 const { fetchAllEvents, fetchMuted, pool, publish } = await import('../src/nostr/relays');
@@ -87,6 +88,7 @@ async function main() {
   if (dryRun) return;
 
   const ev = finalizeEvent({ kind: 1, created_at: now, content, tags: [['t', config.tTag], [SHRINE_POST_TAG, date], ...tags] }, sk!);
+  if (!local) printSigned(ev); // PC の relay-run.ts が、日本のリレーに届ける
   const res = await publish(relays, ev);
   console.log(`送信できたリレー: ${res.ok.join(', ') || 'なし'}`);
   for (const f of res.failed) console.log(`送信できなかったリレー: ${f}`);

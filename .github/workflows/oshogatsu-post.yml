@@ -56,3 +56,8 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
           if [ -n "$NOW" ]; then args+=("--now=$NOW"); fi
           npx tsx scripts/oshogatsu-post.ts "${args[@]}"
+      # 署名済みのお知らせを実行の記録に出す（PC の relay-run.ts が日本のリレーに届ける。鍵は使わない）
+      - name: Print signed events
+        if: always()
+        continue-on-error: true
+        run: npx tsx scripts/print-signed.ts

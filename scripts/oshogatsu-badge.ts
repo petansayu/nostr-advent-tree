@@ -19,6 +19,7 @@ import baseConfig from '../src/oshogatsu/config';
 import { collect, makeClock } from '../src/oshogatsu/core';
 import { HALL_POST_TAG } from '../src/oshogatsu/posts';
 import { useNodeWebSocket } from './lib/node-ws';
+import { printSigned } from './lib/signed';
 
 useNodeWebSocket(); // リレーのプールを読み込む前に差し替える（daily-post.ts と同じ理由）
 const { fetchAllEvents, fetchMuted, pool, publish } = await import('../src/nostr/relays');
@@ -74,15 +75,19 @@ async function main() {
     if (!dryRun) throw new Error('参加した人が見つかりませんでした');
   }
 
+  // どのリレーにも送れなくても、PC が実行の記録から届けられるよう、最後まで続けてから失敗にする
+  const unsent: string[] = [];
   const send = async (kind: number, content: string, tags: string[][], label: string) => {
     console.log(`---- ${label}（kind ${kind}）----`);
     if (content) console.log(content);
     else for (const t of tags) console.log(`  タグ: ${JSON.stringify(t)}`);
     if (dryRun) return;
-    const res = await publish(relays, finalizeEvent({ kind, created_at: now, content, tags }, sk!));
+    const ev = finalizeEvent({ kind, created_at: now, content, tags }, sk!);
+    if (!local) printSigned(ev); // PC の relay-run.ts が、日本のリレーに届ける
+    const res = await publish(relays, ev);
     console.log(`送信できたリレー: ${res.ok.join(', ') || 'なし'}`);
     for (const f of res.failed) console.log(`送信できなかったリレー: ${f}`);
-    if (res.ok.length === 0) throw new Error(`${label}をどのリレーにも送信できませんでした`);
+    if (res.ok.length === 0) unsent.push(label);
   };
 
   const mine = await pool.querySync(relays, { authors: [organizer], kinds: [1, 8], since: BADGE_FROM - 86400 }, { maxWait: 8000 });
@@ -99,6 +104,7 @@ async function main() {
     const p = hallBadgePost(config, people.length);
     await send(1, p.content, p.tags, 'お知らせ');
   }
+  if (unsent.length) throw new Error(`${unsent.join('、')}をどのリレーにも送信できませんでした`);
 }
 
 main()
