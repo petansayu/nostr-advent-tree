@@ -1,0 +1,55 @@
+name: Gamejam post (七草粥ゲームジャムのお知らせ)
+
+# ぺぇさんのPCのタスク スケジューラ（NostrGamejam-Post）が、scripts/pc/trigger.ps1 -Job gamejam から動かす（what=auto）。
+# もう出したお知らせは、印のタグで見分けて2回出さない。open（最初の告知）と result（結果発表）は、手で動かしたときだけ。
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: '何を出すか（auto＝日程と新しい作品、open＝最初の告知、result＝結果発表）'
+        type: choice
+        options: [auto, open, result]
+        default: auto
+      dry_run:
+        description: '投稿せずに文面だけ確かめる'
+        type: boolean
+        default: true
+      now:
+        description: '「今」の日時 2027-01-07T09:00（文面の確認のときだけ。空なら今）'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gamejam-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Post
+        env:
+          NOSTR_NSEC: ${{ secrets.NOSTR_NSEC }}
+          WHAT: ${{ inputs.what }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NOW: ${{ inputs.now }}
+        run: |
+          args=("--what=$WHAT")
+          if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
+          if [ -n "$NOW" ]; then args+=("--now=$NOW"); fi
+          npx tsx scripts/gamejam-post.ts "${args[@]}"
+      # 署名済みのお知らせを実行の記録に出す（PC の relay-run.ts が日本のリレーに届ける。鍵は使わない）
+      - name: Print signed events
+        if: always()
+        continue-on-error: true
+        run: npx tsx scripts/print-signed.ts

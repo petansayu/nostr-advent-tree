@@ -1,0 +1,21 @@
+name: Gamejam collect (七草粥ゲームジャムの作品を集める)
+
+# #七草粥ゲームジャム の投稿を読んで、実行の記録に出すだけ。鍵は使わない。何も投稿しない。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/gamejam-collect.ts

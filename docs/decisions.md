@@ -297,3 +297,12 @@
 - 配った後に、参加した人とバッジを贈った人を PC で比べ、もれがあれば `logs/pc-trigger.log` に残す。30分後の予備の回で、もう一度送り直しと配布をする。
 - 贈らずに流れだけ試す：`scripts\pc\trigger.ps1 -Job oshogatsu-badge -DryRun -At 2027-01-02T09:00`（初詣は `-Job hatsumode-badge`）。
 - 12/30 のお知らせは、日本のリレーに届け直さない（ぺぇさん決定。`scripts/lib/signed.ts` の `SKIP`）。
+
+## 2027-01-01（七草粥ゲームジャム）
+
+- 会場のページは `petansayu/nanakusa-jam`。このリポジトリは、作品の投稿を集める処理と、企画用アカウントのお知らせだけを受け持つ（鍵がここの Secrets にあるため。ぺぇさん了承）。
+- 集める：GitHub の「Gamejam collect」（`scripts/gamejam-collect.ts`）。読むだけで、鍵は使わない。会場に載せるかどうかは、リンク先を確かめてから、ぺぇさんが決める。
+- 投稿する：GitHub の「Gamejam post」（`scripts/gamejam-post.ts`、文面は `src/gamejam/core.ts`）。会場の `works.js` に増えた作品を、作者へのメンション付きで1回だけ知らせる。1回の実行で3作品まで。
+- 日程のお知らせは 1/7 9:00、1/11 18:00、1/12 9:00、1/14 18:00。初詣のお知らせと重ならない時刻にした。最初の告知と結果発表は、ぺぇさんの合図で手で動かす。
+- 前の投稿を確かめられるリレーが2つ未満のときは、二重投稿を避けるため投稿しない。
+- PC のタスクは NostrGamejam-Post（`scripts/pc/register-gamejam.ps1`）。
